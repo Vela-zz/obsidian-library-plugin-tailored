@@ -8020,6 +8020,7 @@ export default class LibraryPlugin extends Plugin {
 		if (!this.settings.filterState || typeof this.settings.filterState !== 'object') this.settings.filterState = {}
 		if (!Array.isArray(this.settings.searchFolded)) this.settings.searchFolded = []
 		normalizeSearchSettings(this.settings)
+		if (typeof this.settings.itunesStores !== 'string') this.settings.itunesStores = DEFAULT_SETTINGS.itunesStores
 		if (typeof this.settings.shelfView !== 'boolean') this.settings.shelfView = false
 		if (!this.settings.extraAccounts || typeof this.settings.extraAccounts !== 'object') this.settings.extraAccounts = {}
 		// Obsidian closed while another account was switched in: the first account's state goes back

@@ -72,3 +72,19 @@ describe('registerProviders: Bangumi', () => {
 		expect(urls).toEqual(['https://api.bgm.tv/v0/subjects/400602'])
 	})
 })
+
+describe('registerProviders: music', () => {
+	it('searches Apple Music on the storefronts in the settings', async () => {
+		const registry = new ProviderRegistry()
+		registerProviders(registry, { ...env, settings: () => ({ ...DEFAULT_SETTINGS, itunesStores: 'hk, jp' }) }, (id) => id === 'itunes')
+		await registry.forType('music')?.search('Eason', 'music')
+		const urls = vi.mocked(requestUrl).mock.calls.map(([param]) => new URL(typeof param === 'string' ? param : param.url))
+		expect(urls.map(url => `${url.hostname} ${url.searchParams.get('country') ?? ''}`)).toEqual(['itunes.apple.com hk', 'itunes.apple.com jp'])
+	})
+
+	it('records new music notes under the music source', () => {
+		const registry = new ProviderRegistry()
+		registerProviders(registry, env)
+		expect(registry.forType('music')?.id).toBe('music')
+	})
+})

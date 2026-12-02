@@ -172,7 +172,7 @@ export async function itunesMoreFromArtist(sourceId: string, limit = 10): Promis
 				title: splitKind(item.collectionName ?? '').title,
 				year: yearOf(item.releaseDate),
 				cover: artwork(item.artworkUrl100, 600),
-				type: 'music' as ContentType,
+				type: 'music',
 				sourceId: `${ITUNES_PREFIX}${parsed.store}:${String(item.collectionId)}`,
 			}))
 	} catch {

@@ -20,6 +20,7 @@ import type { WatchSite } from "./watchSites";
 import type { AccountService } from "./constants";
 import { TYPE_DEFAULTS, addCategoryTop, categoryLabel, cleanFolder, isBuiltInCategory, isDefaultTypeValue, isNftCategory, newCategory, ownCreators, sectionOrder, splitOrder, type SectionEntry } from "./categories";
 import { tr } from "./i18n";
+import { DEFAULT_ITUNES_STORES } from "./providers/itunes";
 import { SEARCH_ORDER, isMediumOn, isSourceOn, setMediumOn, setSourceOn, sourceStatus, sourcesFor, type SearchSource } from "./searchSources";
 import { ANILIST_CLIENT_ID, aniListViewer, anilistAuthUrl, tokenFromInput } from "./anilistSync";
 import { codeFromInput, exchangeCode, makeVerifier, malAuthUrl, malClientPair } from "./malSync";
@@ -633,6 +634,7 @@ export class LibrarySettingTab extends PluginSettingTab {
 			for (const source of sources) {
 				if (listedUnder.has(source.id)) continue;
 				listedUnder.set(source.id, type);
+				if (source.id === "itunes") rows.push(this.itunesStoresRow());
 				rows.push({
 					name: source.name,
 					desc: this.sourceDesc(source),
@@ -649,6 +651,25 @@ export class LibrarySettingTab extends PluginSettingTab {
 			sections.push({ page: "search", heading: tr(`settings.default.${type}`), group: true, rows });
 		}
 		return sections;
+	}
+
+	// which Apple Music storefronts music search asks, in order
+	private itunesStoresRow(): Row {
+		return {
+			name: tr("search.itunesStores.name"),
+			desc: tr("search.itunesStores.desc"),
+			render: (row) => {
+				row.addText((text) =>
+					text
+						.setPlaceholder(DEFAULT_ITUNES_STORES.join(","))
+						.setValue(this.plugin.settings.itunesStores)
+						.onChange(async (value) => {
+							this.plugin.settings.itunesStores = value;
+							await this.plugin.saveSettings();
+						}),
+				);
+			},
+		};
 	}
 
 	private sourceDesc(source: SearchSource): string {
@@ -1341,7 +1362,7 @@ export class LibrarySettingTab extends PluginSettingTab {
 			["book", tr("settings.default.book") + " — Open Library, Google Books"],
 			["comic", tr("settings.default.comic") + " — Wikidata, AniList, Comic Vine"],
 			["game", tr("settings.default.game") + " — Steam, Wikidata, RAWG"],
-			["music", tr("settings.default.music") + " — Deezer"],
+			["music", tr("settings.default.music") + " — Apple Music · Deezer"],
 			["anime", tr("settings.default.anime") + " — AniList, MyAnimeList"],
 			["collectible", tr("settings.default.collectible") + " — TCGdex, Scryfall, YGOPRODeck"],
 			["certificate", tr("settings.default.certificate") + " — Credly, Anthropic Academy, Open Badges"],

@@ -3,20 +3,19 @@ import { requestUrl } from 'obsidian'
 import { ITunesProvider, itunesMoreFromArtist, parseStores } from '../src/providers/itunes'
 
 import { fixture as recorded } from './fixtures'
+import { answer, askedUrls, ok } from './http'
 
 const fixture = (name: string): unknown => recorded(`itunes/${name}`)
-const ok = (json: unknown) => ({ status: 200, headers: {}, text: JSON.stringify(json), json, arrayBuffer: new ArrayBuffer(0) })
 const empty = { resultCount: 0, results: [] }
 
 function route(table: Record<string, unknown>): void {
-	vi.mocked(requestUrl).mockImplementation(async (param) => {
-		const url = typeof param === 'string' ? param : param.url
-		for (const [part, json] of Object.entries(table)) if (url.includes(part)) return ok(json)
+	answer((url) => {
+		for (const [part, json] of Object.entries(table)) if (url.href.includes(part)) return ok(json)
 		return ok(empty)
 	})
 }
 
-const urls = (): URL[] => vi.mocked(requestUrl).mock.calls.map(([param]) => new URL(typeof param === 'string' ? param : param.url))
+const urls = askedUrls
 
 beforeEach(() => {
 	vi.mocked(requestUrl).mockReset()
@@ -74,9 +73,8 @@ describe('ITunesProvider.search', () => {
 	})
 
 	it('keeps the other storefronts when one fails', async () => {
-		vi.mocked(requestUrl).mockImplementation(async (param) => {
-			const url = typeof param === 'string' ? param : param.url
-			if (url.includes('country=tw')) throw new Error('offline')
+		answer((url) => {
+			if (url.searchParams.get('country') === 'tw') throw new Error('offline')
 			return ok(fixture('search-jp.json'))
 		})
 		const results = await new ITunesProvider(() => ['tw', 'jp']).search('q')
@@ -117,8 +115,7 @@ describe('ITunesProvider.fetch', () => {
 
 describe('itunesMoreFromArtist', () => {
 	it('suggests the artist’s other albums', async () => {
-		vi.mocked(requestUrl).mockImplementation(async (param) => {
-			const url = new URL(typeof param === 'string' ? param : param.url)
+		answer((url) => {
 			if (url.searchParams.get('id') === '1440763349') return ok(fixture('lookup-jp.json'))
 			if (url.searchParams.get('id') === '18756224') return ok(fixture('artist-albums-jp.json'))
 			return ok(empty)

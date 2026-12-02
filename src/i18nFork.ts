@@ -11,6 +11,8 @@ export const FORK_I18N: Partial<Record<string, Record<string, string>>> = {
 		'search.source.langs': 'Good for: {langs}',
 		'search.source.needsKey': 'Asked only with its API key (API keys tab).',
 		'search.source.needsImdb': 'Asked only while IMDb is connected.',
+		'search.itunesStores.name': 'Apple Music storefronts',
+		'search.itunesStores.desc': 'Two-letter storefront codes, asked in this order, e.g. jp,tw,us. Each has its own catalogue and title language: jp for Japanese, tw or hk for Chinese. The mainland cn storefront answers no searches.',
 	},
 	zh: {
 		'settings.page.search': '搜索',
@@ -21,6 +23,8 @@ export const FORK_I18N: Partial<Record<string, Record<string, string>>> = {
 		'search.source.langs': '擅长：{langs}',
 		'search.source.needsKey': '仅在填写 API 密钥后查询（API 密钥页）。',
 		'search.source.needsImdb': '仅在连接 IMDb 时查询。',
+		'search.itunesStores.name': 'Apple Music 地区商店',
+		'search.itunesStores.desc': '两个字母的地区代码，按顺序查询，例如 jp,tw,us。各地区目录和标题语言不同：日文用 jp，中文用 tw 或 hk。中国大陆的 cn 商店不支持搜索。',
 	},
 	ja: {
 		'settings.page.search': '検索',
@@ -31,5 +35,7 @@ export const FORK_I18N: Partial<Record<string, Record<string, string>>> = {
 		'search.source.langs': '得意な言語：{langs}',
 		'search.source.needsKey': 'API キーを設定したときだけ問い合わせます（API キータブ）。',
 		'search.source.needsImdb': 'IMDb に接続しているときだけ問い合わせます。',
+		'search.itunesStores.name': 'Apple Music ストアフロント',
+		'search.itunesStores.desc': '2 文字のストア コードを順番に問い合わせます（例：jp,tw,us）。ストアごとにカタログとタイトルの言語が異なります：日本語は jp、中国語は tw か hk。中国本土の cn ストアは検索に応答しません。',
 	},
 }
