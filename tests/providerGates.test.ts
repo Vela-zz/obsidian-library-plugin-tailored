@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { requestUrl, type RequestUrlParam } from 'obsidian'
+import { requestUrl } from 'obsidian'
 import { OmdbProvider } from '../src/providers/omdb'
 import { CollectibleProvider } from '../src/providers/collectibles'
 
-const asked = (): string[] => vi.mocked(requestUrl).mock.calls.map(([param]) => typeof param === 'string' ? param : (param as RequestUrlParam).url)
+const asked = (): string[] => vi.mocked(requestUrl).mock.calls.map(([param]) => typeof param === 'string' ? param : param.url)
 
 beforeEach(() => {
 	vi.mocked(requestUrl).mockReset()

@@ -2,6 +2,7 @@ import { App, SuggestModal, setIcon } from 'obsidian'
 import type { ContentProvider, ContentType, SearchResult } from '../providers/types'
 import { tr } from '../i18n'
 import { safeUrl } from '../util'
+import { coalesce, type Coalesced } from '../schedule'
 
 export class AddContentModal extends SuggestModal<SearchResult> {
 	private provider: ContentProvider
@@ -77,11 +78,12 @@ export class AddContentModal extends SuggestModal<SearchResult> {
 	}
 }
 
-// Search everywhere: every medium at once, a group per medium, in this order.
-const ORDER: ContentType[] = ['movie', 'series', 'anime', 'book', 'comic', 'music', 'game', 'collectible', 'certificate']
+// Search everywhere: the media of the plan at once, a group per medium, in the plan's order.
 const PER_MEDIUM = 6
 // a pause after typing, or Enter, starts the search
-const PAUSE_MS = 1000
+const PAUSE_MS = 350
+// answers arriving within this window are drawn together
+const REDRAW_MS = 120
 
 export interface Found {
 	type: ContentType
@@ -99,6 +101,18 @@ export interface SearchEverythingOptions {
 	folded: (type: ContentType) => boolean
 	toggle: (type: ContentType) => void
 	onPick: (type: ContentType, result: SearchResult) => void
+	// fork: the media to search, in order (src/searchSources.ts searchPlan)
+	plan: () => ContentType[]
+	// fork: a chip per medium under the input, turning it on or off for this search and the next
+	media?: SearchMediaBar
+}
+
+export interface SearchMediaBar {
+	all: ContentType[]
+	isOn: (type: ContentType) => boolean
+	setOn: (type: ContentType, on: boolean) => void
+	// the sources a medium asks, for the chip's tooltip
+	describe: (type: ContentType) => string
 }
 
 export class SearchEverythingModal extends SuggestModal<Found> {
@@ -114,9 +128,14 @@ export class SearchEverythingModal extends SuggestModal<Found> {
 	private latest = 0
 	// a heading folded or unfolded: kept where it was on screen through the redraw
 	private anchor: { type: ContentType; top: number } | null = null
+	// later answers redraw the list together
+	private redraw: Coalesced
+	// the media of the search running
+	private order: ContentType[] = []
 
 	constructor(app: App, private options: SearchEverythingOptions) {
 		super(app)
+		this.redraw = coalesce(() => this.inputEl.dispatchEvent(new Event('input')), REDRAW_MS)
 		this.setPlaceholder(tr('modal.search.placeholder'))
 		// Enter during the pause searches at once; with results shown it picks one as usual
 		this.inputEl.addEventListener('keydown', (event) => {
@@ -140,6 +159,7 @@ export class SearchEverythingModal extends SuggestModal<Found> {
 		this.found = new Map()
 		this.started = false
 		this.go = null
+		this.redraw.cancel()
 		// the list of the last search would stay up, and Enter would pick from it
 		this.resultContainerEl.empty()
 		if (query.length < 2) return []
@@ -154,10 +174,15 @@ export class SearchEverythingModal extends SuggestModal<Found> {
 		this.go = () => undefined
 		this.started = true
 
-		// each medium shows as soon as it answers, in the fixed order
+		// each medium shows as soon as it answers, in the plan's order
+		this.order = this.options.plan()
+		if (this.order.length === 0) {
+			this.go = null
+			return []
+		}
 		return new Promise<Found[]>((resolve) => {
 			let first = true
-			for (const type of ORDER) {
+			for (const type of this.order) {
 				const provider = this.options.providerFor(type)
 				const search = provider ? provider.search(query, type) : Promise.resolve([])
 				void search.catch((e: unknown) => {
@@ -172,16 +197,50 @@ export class SearchEverythingModal extends SuggestModal<Found> {
 						this.go = null
 						resolve(this.shown())
 					} else {
-						this.inputEl.dispatchEvent(new Event('input'))
+						this.redraw.schedule()
 					}
 				})
 			}
 		})
 	}
 
+	onOpen(): void {
+		void super.onOpen()
+		if (this.options.media) this.drawMedia(this.options.media)
+	}
+
+	onClose(): void {
+		this.redraw.cancel()
+		super.onClose()
+	}
+
+	// chips under the input: a click turns a medium on or off and searches again
+	private drawMedia(media: SearchMediaBar): void {
+		const bar = createDiv({ cls: 'library-search-media' })
+		this.resultContainerEl.parentElement?.insertBefore(bar, this.resultContainerEl)
+		for (const type of media.all) {
+			const chip = bar.createEl('button', { cls: 'library-search-medium', text: tr(`settings.default.${type}`), attr: { 'data-type': type, 'aria-label': media.describe(type) } })
+			const paint = (): void => {
+				const on = media.isOn(type)
+				chip.toggleClass('is-off', !on)
+				chip.setAttr('aria-pressed', on ? 'true' : 'false')
+			}
+			paint()
+			chip.addEventListener('click', (event) => {
+				event.preventDefault()
+				media.setOn(type, !media.isOn(type))
+				paint()
+				// the same text, searched again over the new media
+				this.query = ''
+				this.inputEl.dispatchEvent(new Event('input'))
+				this.inputEl.focus()
+			})
+		}
+	}
+
 	private shown(): Found[] {
 		const out: Found[] = []
-		for (const type of ORDER) {
+		for (const type of this.order) {
 			const list = this.found.get(type) ?? []
 			const first = list[0]
 			if (!first) continue

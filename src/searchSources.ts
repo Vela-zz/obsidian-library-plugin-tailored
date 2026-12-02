@@ -1,5 +1,5 @@
 import type { ApiKeyName } from './constants'
-import type { ContentProvider, ContentType } from './providers/types'
+import type { ContentType, SearchResult } from './providers/types'
 
 // Fork: which search sources each medium asks, and which of them are on.
 // A source turned off is skipped by both searches (Search everything and a
@@ -91,8 +91,12 @@ export function normalizeSearchSettings(settings: SearchSettings): void {
 	settings.searchSkipMedia = strings(settings.searchSkipMedia)
 }
 
+interface Searchable {
+	search(query: string, type: ContentType): Promise<SearchResult[]>
+}
+
 // The provider itself, whose search answers nothing while the source is off.
-export function gateSearch<T extends ContentProvider>(provider: T, id: string, isOn: (id: string) => boolean): T {
+export function gateSearch<T extends Searchable>(provider: T, id: string, isOn: (id: string) => boolean): T {
 	const search = provider.search.bind(provider)
 	provider.search = (query, type) => isOn(id) ? search(query, type) : Promise.resolve([])
 	return provider

@@ -18,30 +18,16 @@ import { API_KEY_NAMES, progressPattern, RATING_RT_ICON, type AccountService, ty
 import { compactNumber, formatNumber, tr, trCount } from './i18n'
 import { LibrarySettingTab } from './settings'
 import { ProviderRegistry } from './providers/registry'
-import { OmdbProvider } from './providers/omdb'
-import { OpenLibraryProvider, editionCovers, findChapters, workDescription } from './providers/openlibrary'
-import { GoogleBooksProvider } from './providers/googlebooks'
-import { BookAggregatorProvider } from './providers/bookAggregator'
-import { CinemetaEnricher } from './providers/cinemeta'
-import { RawgProvider } from './providers/rawg'
-import { GameAggregatorProvider } from './providers/gameAggregator'
-import { AnimeAggregatorProvider } from './providers/animeAggregator'
-import { GameTrailerFinder } from './providers/gameTrailer'
-import { DeezerProvider } from './providers/deezer'
-import { COLLECTIBLE_SOURCE, CollectibleProvider, setCards, type SetCard } from './providers/collectibles'
-import { CERTIFICATE_SOURCE, CertificateProvider, drawnCertificate } from './providers/certificates'
+import { registerProviders } from './providerSetup'
+import { SEARCH_ORDER, activeSources, isMediumOn, isSourceOn, normalizeSearchSettings, searchPlan, setMediumOn } from './searchSources'
+import { editionCovers, findChapters, workDescription } from './providers/openlibrary'
+import { COLLECTIBLE_SOURCE, setCards, type SetCard } from './providers/collectibles'
+import { CERTIFICATE_SOURCE, drawnCertificate } from './providers/certificates'
 import { MissingModal } from './ui/missingModal'
-import { AnimeProvider } from './providers/anime'
 import { MalProvider } from './providers/mal'
-import { KitsuProvider } from './providers/kitsu'
-import { ComicsProvider } from './providers/comics'
-import { ComicsAggregatorProvider } from './providers/comicsAggregator'
-import { WikidataComicProvider } from './providers/wikidataComics'
 import { MangaProvider } from './providers/manga'
-import { SteamProvider, steamBlurb } from './providers/steam'
-import { WikidataGameProvider } from './providers/wikidataGames'
-import { TmdbEnricher } from './providers/tmdb'
-import { RottenTomatoesEnricher, idsForNetflix } from './providers/wikidata'
+import { steamBlurb } from './providers/steam'
+import { idsForNetflix } from './providers/wikidata'
 import { isContentType } from './providers/types'
 import type { ContentProvider, ContentType, NormalizedMetadata, SearchResult } from './providers/types'
 import { PickTypeModal, type AddChoice } from './ui/pickTypeModal'
@@ -59,7 +45,7 @@ import { ANILIST_CLIENT_ID, aniListViewer, anilistAuthUrl, deleteEntry, fetchLis
 import { recommendationsFor, type Recommendation } from './recommendations'
 import { SITE_NAME, SITE_SIGN_IN, ACADEMY_SIGNED_IN, EXCEED_SIGNED_IN, academyBadge, academyBadges, certificatePicture, exceedCertificates, imdbHistory, netflixHistory, netflixRate, thumbOf, type NetflixEpisode, imdbRate, imdbRatingDelete, imdbSeason, imdbWatchlistAdd, imdbWatchlistRemove, netflixAddToList, netflixHideEpisodes, netflixHideViewing, seasonIndex, signedInAt, type EpisodeRating, type ImdbEcho, type WatchSite, type WatchedTitle } from './watchSites'
 import { earnedAchievements, gameAchievements, ownedGames, playtimeHours, steamAuthUrl, steamIdFromRedirect, steamLanguage, steamSession, type SteamSession } from './steamLibrary'
-import { MAL_CLIENT_ID, anilistIdsFor, anilistMangaIdsFor, animeIds, codeFromRedirect, deleteMalEntry, exchangeCode, fetchMalList, isExpired, makeVerifier, mangaIds, malAuthUrl, malClientPair, malIdsFor, malMangaIdsFor, malStatus, pushMalEntry, refreshTokens, type MalEntry } from './malSync'
+import { anilistIdsFor, anilistMangaIdsFor, animeIds, codeFromRedirect, deleteMalEntry, exchangeCode, fetchMalList, isExpired, makeVerifier, mangaIds, malAuthUrl, malClientPair, malIdsFor, malMangaIdsFor, malStatus, pushMalEntry, refreshTokens, type MalEntry } from './malSync'
 import { deleteKitsuEntry, externalIdsFor, fetchKitsuList, findKitsuEntry, isKitsuExpired, KITSU_SESSION_PROBE, kitsuIdsFor, kitsuPasswordGrant, kitsuRefreshGrant, kitsuStatus, kitsuViewer, pushKitsuEntry, tokensFromKitsuSession, type KitsuEntry, type KitsuTokens } from './kitsuSync'
 import { LibraryView, LIBRARY_VIEW_TYPE } from './view'
 import { LibraryBlock } from './libraryBlock'
@@ -279,6 +265,8 @@ function copyValue<T>(value: T): T {
 export default class LibraryPlugin extends Plugin {
 	settings!: ILibrarySettings
 	private registry = new ProviderRegistry()
+	// fork: the same providers, asking only the search sources turned on
+	private searchRegistry = new ProviderRegistry()
 	private refreshTimer: number | null = null
 	private bannerTimer: number | null = null
 	private bannerRetries = 0
@@ -391,32 +379,10 @@ export default class LibraryPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		await this.loadSettings()
-		const googleBooks = new GoogleBooksProvider(() => this.apiKey('googleBooksApiKey'))
-		const openLibrary = new OpenLibraryProvider()
-		const tmdb = new TmdbEnricher(() => this.apiKey('tmdbApiKey'))
-		// Cinemeta is keyless; TMDB runs first and wins where both have data
-		this.registry.register(
-			new OmdbProvider(() => this.apiKey('omdbApiKey'), [tmdb, new CinemetaEnricher(), new RottenTomatoesEnricher()], () => this.settings.watchSites.imdb.connected)
-		)
-		this.registry.register(new BookAggregatorProvider(
-			googleBooks,
-			openLibrary
-		))
-		const trailers = new GameTrailerFinder(() => ({ id: this.apiKey('twitchClientId'), secret: this.apiKey('twitchClientSecret') }))
-		this.registry.register(new GameAggregatorProvider(
-			new RawgProvider(() => this.apiKey('rawgApiKey'), trailers),
-			new SteamProvider(trailers),
-			new WikidataGameProvider()
-		))
-		this.registry.register(new DeezerProvider())
-		this.registry.register(new CollectibleProvider(() => this.apiKey('numistaApiKey')))
-		this.registry.register(new CertificateProvider())
-		this.registry.register(new AnimeAggregatorProvider(new AnimeProvider(() => this.settings), new MalProvider(() => MAL_CLIENT_ID, () => this.settings), new KitsuProvider(() => this.settings)))
-		this.registry.register(new ComicsAggregatorProvider(
-			new ComicsProvider(() => this.apiKey('comicVineApiKey')),
-			new WikidataComicProvider(),
-			new MangaProvider(() => this.settings)
-		))
+		// fork: every source for imports, refresh and matching; interactive search asks the ones turned on
+		const providerEnv = { apiKey: (name: ApiKeyName) => this.apiKey(name), settings: () => this.settings, imdbConnected: () => this.settings.watchSites.imdb.connected }
+		registerProviders(this.registry, providerEnv)
+		registerProviders(this.searchRegistry, providerEnv, (id) => isSourceOn(this.settings, id))
 		this.settingTab = new LibrarySettingTab(this.app, this)
 		this.addSettingTab(this.settingTab)
 
@@ -901,7 +867,17 @@ export default class LibraryPlugin extends Plugin {
 			if (id) known.add(id)
 		}
 		new SearchEverythingModal(this.app, {
-			providerFor: (type) => this.registry.forType(type) ?? undefined,
+			providerFor: (type) => this.searchRegistry.forType(type) ?? undefined,
+			plan: () => searchPlan(this.settings),
+			media: {
+				all: SEARCH_ORDER.filter(type => activeSources(this.settings, type).length > 0),
+				isOn: (type) => isMediumOn(this.settings, type),
+				setOn: (type, on) => {
+					setMediumOn(this.settings, type, on)
+					void this.persistSettings()
+				},
+				describe: (type) => activeSources(this.settings, type).map(source => source.name).join(' · '),
+			},
 			known,
 			folded: (type) => this.settings.searchFolded.indexOf(type) >= 0,
 			toggle: (type) => {
@@ -919,7 +895,7 @@ export default class LibraryPlugin extends Plugin {
 	openAddToCategory(): void {
 		new PickTypeModal(this.app, this.addChoices(), (choice) => {
 			const target: Target = 'category' in choice ? choice.category : choice.type
-			const provider = this.registry.forType(typeOf(target))
+			const provider = this.searchRegistry.forType(typeOf(target))
 			if (!provider) {
 				new PromptModal(this.app, tr('modal.search.placeholder'), (title) => {
 					void this.createManual(target, title)
@@ -8043,6 +8019,7 @@ export default class LibraryPlugin extends Plugin {
 		if (!this.settings.sortState || typeof this.settings.sortState !== 'object') this.settings.sortState = {}
 		if (!this.settings.filterState || typeof this.settings.filterState !== 'object') this.settings.filterState = {}
 		if (!Array.isArray(this.settings.searchFolded)) this.settings.searchFolded = []
+		normalizeSearchSettings(this.settings)
 		if (typeof this.settings.shelfView !== 'boolean') this.settings.shelfView = false
 		if (!this.settings.extraAccounts || typeof this.settings.extraAccounts !== 'object') this.settings.extraAccounts = {}
 		// Obsidian closed while another account was switched in: the first account's state goes back

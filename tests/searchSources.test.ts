@@ -98,8 +98,8 @@ describe('gateSearch', () => {
 	class Fake implements ContentProvider {
 		readonly id = 'fake'
 		readonly contentTypes: ContentType[] = ['game']
-		search = vi.fn(async () => [result])
-		fetch = vi.fn(async () => null)
+		search = vi.fn(async (_query: string, _type: ContentType) => [result])
+		fetch = vi.fn(async (_id: string, _type: ContentType) => null)
 		countryOf(): string {
 			return 'JP'
 		}
