@@ -1,0 +1,66 @@
+name: Upstream watch
+
+# Weekly look at venvk/obsidian-library-plugin. When upstream main has commits
+# that are not in this fork's main, one issue labelled "upstream" lists them;
+# the merge itself is done with scripts/sync-upstream.sh on a branch and lands
+# through a pull request, like every other change. Nothing is ever pushed
+# upstream.
+on:
+    schedule:
+        - cron: "23 3 * * 1"
+    workflow_dispatch:
+
+permissions: {}
+
+jobs:
+    watch:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            issues: write
+        env:
+            UPSTREAM: venvk/obsidian-library-plugin
+            GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: main
+                  fetch-depth: 0
+
+            - name: Compare with upstream
+              id: compare
+              run: |
+                  git fetch --no-tags "https://github.com/${UPSTREAM}.git" main:refs/remotes/upstream/main
+                  count="$(git rev-list --count HEAD..upstream/main)"
+                  echo "count=$count" >> "$GITHUB_OUTPUT"
+                  version="$(git show upstream/main:manifest.json | jq -r .version)"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  {
+                      echo "Upstream \`${UPSTREAM}\` main is at **${version}** with **${count}** commit(s) not merged here."
+                      echo
+                      echo "Compare: https://github.com/${GITHUB_REPOSITORY}/compare/main...${UPSTREAM%%/*}:${UPSTREAM#*/}:main"
+                      echo
+                      echo "To merge: \`scripts/sync-upstream.sh\`, then open a pull request titled \`chore(upstream): merge upstream ${version}\` and merge it with **Create a merge commit** (not squash), so the next sync starts from it."
+                      echo
+                      echo "| Commit | Subject |"
+                      echo "|---|---|"
+                      git log --no-merges --format='| `%h` | %s |' HEAD..upstream/main | head -n 100
+                  } > body.md
+
+            - name: Open or update the upstream issue
+              env:
+                  COUNT: ${{ steps.compare.outputs.count }}
+                  VERSION: ${{ steps.compare.outputs.version }}
+              run: |
+                  gh label create upstream --color 5319e7 --description "Changes waiting in the upstream repository" --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+                  issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --label upstream --state open --json number --jq '.[0].number // empty')"
+                  if [ "$COUNT" = "0" ]; then
+                      [ -n "$issue" ] && gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "Upstream is fully merged."
+                      exit 0
+                  fi
+                  title="Upstream ${VERSION}: ${COUNT} commit(s) to merge"
+                  if [ -n "$issue" ]; then
+                      gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --title "$title" --body-file body.md
+                  else
+                      gh issue create --repo "$GITHUB_REPOSITORY" --label upstream --title "$title" --body-file body.md
+                  fi

@@ -1,0 +1,4 @@
+# Upstream files this fork deleted on purpose. scripts/sync-upstream.sh keeps
+# them deleted when an upstream change to them conflicts with the deletion.
+.github/workflows/check.yml
+.github/workflows/release.yml
