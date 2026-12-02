@@ -67,4 +67,6 @@ Open a pull request titled `chore(upstream): merge upstream <version>` and merge
 - *Settings → Actions → General → Workflow permissions*: "Allow GitHub Actions to create and approve pull
   requests" (release-please opens the release pull request).
 - A ruleset on `main`: pull request required, status check `check` required, no force pushes or deletion.
+  Import `.github/rulesets/main.json` under *Settings → Rules → Rulesets → New ruleset → Import a ruleset*.
+  Admins may bypass it only inside a pull request (e.g. before Actions run), never with a direct push.
 - Squash and merge-commit merges allowed; branches deleted after merge.
