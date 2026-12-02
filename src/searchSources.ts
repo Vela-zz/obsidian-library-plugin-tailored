@@ -85,6 +85,15 @@ export function searchPlan(settings: SearchSettings): ContentType[] {
 	return SEARCH_ORDER.filter(type => isMediumOn(settings, type) && activeSources(settings, type).length > 0)
 }
 
+export type SourceStatus = 'ready' | 'needs-key' | 'needs-imdb'
+
+// Whether a source on would be asked at all, as the settings explain it.
+export function sourceStatus(source: SearchSource, env: { hasKey: (name: ApiKeyName) => boolean; imdbConnected: boolean }): SourceStatus {
+	if (source.needsImdb && !env.imdbConnected) return 'needs-imdb'
+	if (source.keys && !source.keys.some(name => env.hasKey(name))) return 'needs-key'
+	return 'ready'
+}
+
 export function normalizeSearchSettings(settings: SearchSettings): void {
 	const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 	settings.disabledSources = strings(settings.disabledSources)

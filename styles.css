@@ -3920,3 +3920,28 @@ sort trigger, the chosen one in the accent colour. */
 	transform: translateX(35%);
 	opacity: 1;
 }
+
+/* Fork: the media chips under the Search everything input (src/ui/addContentModal.ts) */
+.library-search-media {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.library-search-medium {
+	padding: 2px 10px;
+	border-radius: var(--radius-l);
+	font-size: var(--font-ui-smaller);
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.library-search-medium.is-off {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-faint);
+	text-decoration: line-through;
+}

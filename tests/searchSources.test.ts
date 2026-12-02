@@ -11,6 +11,7 @@ import {
 	setMediumOn,
 	setSourceOn,
 	sourcesFor,
+	sourceStatus,
 	type SearchSettings,
 } from '../src/searchSources'
 import type { ContentProvider, ContentType, SearchResult } from '../src/providers/types'
@@ -124,5 +125,23 @@ describe('gateSearch', () => {
 		await gated.fetch('1', 'game')
 		expect(provider.fetch).toHaveBeenCalled()
 		expect(gated.countryOf()).toBe('JP')
+	})
+})
+
+describe('sourceStatus', () => {
+	const byId = (id: string) => SEARCH_SOURCES.find(source => source.id === id)!
+
+	it('is ready for a keyless source', () => {
+		expect(sourceStatus(byId('cinemeta'), { hasKey: () => false, imdbConnected: false })).toBe('ready')
+	})
+
+	it('needs a key until one of its keys is set', () => {
+		expect(sourceStatus(byId('rawg'), { hasKey: () => false, imdbConnected: false })).toBe('needs-key')
+		expect(sourceStatus(byId('rawg'), { hasKey: (name) => name === 'rawgApiKey', imdbConnected: false })).toBe('ready')
+	})
+
+	it('needs IMDb connected for the IMDb suggestions', () => {
+		expect(sourceStatus(byId('imdb'), { hasKey: () => true, imdbConnected: false })).toBe('needs-imdb')
+		expect(sourceStatus(byId('imdb'), { hasKey: () => true, imdbConnected: true })).toBe('ready')
 	})
 })
