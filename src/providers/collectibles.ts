@@ -103,7 +103,8 @@ export class CollectibleProvider implements ContentProvider {
 	readonly contentTypes: ContentType[] = ['collectible']
 
 	// coins and banknotes need the reader's own Numista key; cards need none
-	constructor(private readonly numistaKey: () => string = () => '') {}
+	// fork: sourceOn says whether a search source (src/searchSources.ts) is on
+	constructor(private readonly numistaKey: () => string = () => '', private readonly sourceOn: (id: string) => boolean = () => true) {}
 
 	private async numista<T>(path: string): Promise<T | null> {
 		const key = this.numistaKey().trim()
@@ -119,11 +120,13 @@ export class CollectibleProvider implements ContentProvider {
 	async search(query: string): Promise<SearchResult[]> {
 		const q = query.trim()
 		if (!q) return []
+		const ask = (id: string, search: () => Promise<SearchResult[]>): Promise<SearchResult[]> =>
+			this.sourceOn(id) ? within(search(), SEARCH_BUDGET_MS * 2, [] as SearchResult[]) : Promise.resolve([])
 		const [pokemon, mtg, ygo, coins] = await Promise.all([
-			within(this.searchPokemon(q), SEARCH_BUDGET_MS * 2, [] as SearchResult[]),
-			within(this.searchMtg(q), SEARCH_BUDGET_MS * 2, [] as SearchResult[]),
-			within(this.searchYgo(q), SEARCH_BUDGET_MS * 2, [] as SearchResult[]),
-			within(this.searchNumista(q), SEARCH_BUDGET_MS * 2, [] as SearchResult[]),
+			ask('pokemon', () => this.searchPokemon(q)),
+			ask('mtg', () => this.searchMtg(q)),
+			ask('ygo', () => this.searchYgo(q)),
+			ask('numista', () => this.searchNumista(q)),
 		])
 		return [...pokemon, ...mtg, ...ygo, ...coins]
 	}
