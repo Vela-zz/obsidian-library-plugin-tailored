@@ -3,6 +3,8 @@ import { MAL_CLIENT_ID } from './malSync'
 import { AnimeProvider } from './providers/anime'
 import { AnimeAggregatorProvider } from './providers/animeAggregator'
 import { AudiobookProvider } from './providers/audiobooks'
+import { BangumiProvider } from './providers/bangumi'
+import { withBangumi } from './providers/bangumiBlend'
 import { BookAggregatorProvider } from './providers/bookAggregator'
 import { CertificateProvider } from './providers/certificates'
 import { CinemetaEnricher } from './providers/cinemeta'
@@ -38,6 +40,8 @@ export interface ProviderEnv {
 
 export function registerProviders(registry: ProviderRegistry, env: ProviderEnv, on: (id: string) => boolean = () => true): void {
 	const key = (name: ApiKeyName) => (): string => env.apiKey(name)
+	// one Bangumi per medium, each behind its own switch
+	const bangumi = (id: string): BangumiProvider => gateSearch(new BangumiProvider(env.settings), id, on)
 	// Cinemeta is keyless; TMDB runs first and wins where both have data
 	registry.register(new OmdbProvider(key('omdbApiKey'), [new TmdbEnricher(key('tmdbApiKey')), new CinemetaEnricher(), new RottenTomatoesEnricher()], env.imdbConnected, on))
 	registry.register(new BookAggregatorProvider(
@@ -46,22 +50,22 @@ export function registerProviders(registry: ProviderRegistry, env: ProviderEnv, 
 		gateSearch(new AudiobookProvider(), 'audiobooks', on)
 	))
 	const trailers = new GameTrailerFinder(() => ({ id: env.apiKey('twitchClientId'), secret: env.apiKey('twitchClientSecret') }))
-	registry.register(new GameAggregatorProvider(
+	registry.register(withBangumi(new GameAggregatorProvider(
 		gateSearch(new RawgProvider(key('rawgApiKey'), trailers), 'rawg', on),
 		gateSearch(new SteamProvider(trailers), 'steam', on),
 		gateSearch(new WikidataGameProvider(), 'wikidata-games', on)
-	))
+	), bangumi('bangumi-games'), 'game'))
 	registry.register(gateSearch(new DeezerProvider(), 'deezer', on))
 	registry.register(new CollectibleProvider(key('numistaApiKey'), on))
 	registry.register(gateSearch(new CertificateProvider(), 'certificates', on))
-	registry.register(new AnimeAggregatorProvider(
+	registry.register(withBangumi(new AnimeAggregatorProvider(
 		gateSearch(new AnimeProvider(env.settings), 'anilist-anime', on),
 		gateSearch(new MalProvider(() => MAL_CLIENT_ID, env.settings), 'mal', on),
 		gateSearch(new KitsuProvider(env.settings), 'kitsu', on)
-	))
-	registry.register(new ComicsAggregatorProvider(
+	), bangumi('bangumi-anime'), 'anime'))
+	registry.register(withBangumi(new ComicsAggregatorProvider(
 		gateSearch(new ComicsProvider(key('comicVineApiKey')), 'comicvine', on),
 		gateSearch(new WikidataComicProvider(), 'wikidata-comics', on),
 		gateSearch(new MangaProvider(env.settings), 'anilist-manga', on)
-	))
+	), bangumi('bangumi-manga'), 'comic'))
 }
