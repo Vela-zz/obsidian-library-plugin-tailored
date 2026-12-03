@@ -86,11 +86,24 @@ git push --follow-tags   # the tag starts publish.yml
 - Tags have no `v` prefix (`.npmrc`): Obsidian needs the tag to equal `manifest.json`'s version.
 - Pick the bump from what was merged since the last tag: a `feat` → minor, only `fix`/`perf` → patch,
   a breaking change → major.
-- The release notes list the pull requests merged since the previous tag.
-- The version line continues from upstream 2.7.5. This fork's versions will not match upstream's.
+- The release notes start with the upstream version the build is based on (`.github/upstream-version`, written
+  by `scripts/sync-upstream.sh`), then list the pull requests merged since the previous tag.
+
+**Tag strategy.** This fork has its own version line, continued from upstream 2.7.5, and its own tags:
+
+- **Plugin id.** It is `library-tailored`, not upstream's `library`. Obsidian checks community plugins for updates
+  by id, so with upstream's id it would offer upstream's next release as an update and replace the fork.
+- **Tags.** Upstream's tags never enter this repository (`sync-upstream.sh` fetches with `--no-tags`), so the
+  fork's `2.8.0` and upstream's `2.8.0` never collide. They are different builds; the release notes say which
+  upstream version a fork release contains.
+- **Version files during syncs.** An upstream sync never moves the fork's version. On conflict,
+  `scripts/forkFields.mjs` takes upstream's `manifest.json`, `package.json`, `package-lock.json` and
+  `versions.json` (dependencies, `minAppVersion`, description) and keeps the fork's id, name and version.
+- **Bumps.** Release after a sync like after any change. An upstream sync is a `chore` but brings upstream's
+  features and fixes, so pick the bump from what upstream changed too.
 
 Install a release with [BRAT](https://github.com/TfTHacker/obsidian42-brat) (`Vela-zz/obsidian-library-plugin-tailored`)
-or by copying the three release files into `.obsidian/plugins/library/`.
+or by copying the three release files into `.obsidian/plugins/library-tailored/`.
 
 ## Merging upstream
 
@@ -102,7 +115,8 @@ scripts/sync-upstream.sh --push
 ```
 
 It merges `upstream/main` into `chore/sync-upstream-<version>` off `origin/main`, keeps files this fork
-deleted (`.github/upstream-ignore`) deleted, keeps this fork's version fields and README, lists any workflow
+deleted (`.github/upstream-ignore`) deleted, takes upstream's version files with this fork's id, name and version,
+keeps this fork's README, records the upstream version in `.github/upstream-version`, lists any workflow
 upstream adds or changes, and runs lint, tests and build. Review listed workflows before merging: they would
 run here. Open a pull request titled `chore(upstream): merge upstream <version>` and merge it with
 **Create a merge commit**, never squash: the merge commit is what lets the next sync start where this one ended.

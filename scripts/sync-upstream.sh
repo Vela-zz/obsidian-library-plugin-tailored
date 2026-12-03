@@ -5,10 +5,12 @@
 #   scripts/sync-upstream.sh          merge and stop for review
 #   scripts/sync-upstream.sh --push   also push the branch to origin
 #
-# The version fields (package.json, package-lock.json, manifest.json) belong
-# to this fork's own version line: on conflict they keep this fork's side.
-# So does README.md, which describes this fork. Workflows upstream adds or
-# changes are listed for review: they would run in this repository.
+# The version files (manifest.json, package.json, package-lock.json,
+# versions.json) take the merge's content, upstream's where they conflict,
+# and keep this fork's id, name and version (scripts/forkFields.mjs). On
+# conflict README.md keeps this fork's. .github/upstream-version records the upstream version merged,
+# for the release notes. Workflows upstream adds or changes are listed for
+# review: they would run in this repository.
 set -euo pipefail
 
 UPSTREAM_URL="https://github.com/venvk/obsidian-library-plugin.git"
@@ -35,7 +37,7 @@ version="$(git show upstream/main:manifest.json | node -e 'let s="";process.stdi
 branch="chore/sync-upstream-${version}"
 git checkout -B "$branch" origin/main
 
-if git merge --no-ff --no-edit -m "chore(upstream): merge upstream ${version}" upstream/main; then
+if git merge --no-ff --no-commit upstream/main; then
 	echo "Merged cleanly."
 else
 	# Files this fork deleted stay deleted.
@@ -43,26 +45,27 @@ else
 		case "$path" in ''|'#'*) continue ;; esac
 		if git ls-files -u -- "$path" | grep -q .; then git rm -q -- "$path"; fi
 	done < .github/upstream-ignore
-	# Version fields: this fork's release line wins.
-	for path in manifest.json package.json package-lock.json; do
-		if git ls-files -u -- "$path" | grep -q .; then
-			echo "Conflict in $path: keeping this fork's side; re-check dependency changes by hand." >&2
-			git checkout --ours -- "$path" && git add -- "$path"
-		fi
-	done
 	# The README describes this fork, not upstream.
 	if git ls-files -u -- README.md | grep -q .; then
 		echo "Conflict in README.md: keeping this fork's README." >&2
 		git checkout --ours -- README.md && git add -- README.md
 	fi
-	if git ls-files -u | grep -q .; then
-		echo "Conflicts left to resolve by hand:" >&2
-		git diff --name-only --diff-filter=U >&2
-		echo "Resolve them, then: git commit --no-edit" >&2
-		exit 2
-	fi
-	git commit --no-edit
 fi
+
+# Version files, clean or conflicted: the merge's content with this fork's
+# id, name and version (a clean merge can carry upstream's version bump too).
+node scripts/forkFields.mjs
+
+# The upstream version this merge brings in, part of the merge commit.
+echo "$version" > .github/upstream-version
+git add .github/upstream-version
+if git ls-files -u | grep -q .; then
+	echo "Conflicts left to resolve by hand:" >&2
+	git diff --name-only --diff-filter=U >&2
+	echo "Resolve them, then: git commit -m 'chore(upstream): merge upstream ${version}'" >&2
+	exit 2
+fi
+git commit -q -m "chore(upstream): merge upstream ${version}"
 
 workflows="$(git diff --name-status origin/main HEAD -- .github/workflows)"
 if [ -n "$workflows" ]; then
