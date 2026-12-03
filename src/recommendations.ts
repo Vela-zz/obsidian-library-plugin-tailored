@@ -3,8 +3,9 @@ import { MalProvider } from './providers/mal'
 import { SteamProvider } from './providers/steam'
 import type { ContentType } from './providers/types'
 import { claim, entities, itemIds, languages, searchItems, textIn, yearIn } from './providers/wikidata'
+import { ITUNES_PREFIX, itunesMoreFromArtist } from './providers/itunes'
 
-// Similar titles per source: AniList (anime), TMDB then Cinemeta (film), Steam then RAWG then Wikidata (games), Open Library (books), Deezer (music); no comics.
+// Similar titles per source: AniList (anime), TMDB then Cinemeta (film), Steam then RAWG then Wikidata (games), Open Library (books), Apple Music then Deezer (music); no comics.
 
 export interface Recommendation {
 	title: string
@@ -84,6 +85,8 @@ async function pick(source: string, sourceId: string, name: string, genres: stri
 		}
 		case 'books': case 'openlibrary': case 'googlebooks': return openLibrary(sourceId, name, genres)
 		case 'deezer': return deezerSimilar(sourceId)
+		// fork: music notes from the music aggregator; Apple Music ids or Deezer numbers
+		case 'music': return sourceId.startsWith(ITUNES_PREFIX) ? itunesMoreFromArtist(sourceId) : deezerSimilar(sourceId)
 		default: return []
 	}
 }

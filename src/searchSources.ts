@@ -35,6 +35,7 @@ export const SEARCH_SOURCES: readonly SearchSource[] = [
 	{ id: 'wikidata-comics', name: 'Wikidata', media: ['comic'], langs: 'multi' },
 	{ id: 'anilist-manga', name: 'AniList', media: ['comic'], langs: 'en, ja' },
 	{ id: 'bangumi-manga', name: 'Bangumi', media: ['comic'], langs: 'zh, ja' },
+	{ id: 'itunes', name: 'Apple Music (iTunes)', media: ['music'], langs: 'multi, by storefront' },
 	{ id: 'deezer', name: 'Deezer', media: ['music'], langs: 'multi' },
 	{ id: 'rawg', name: 'RAWG', media: ['game'], keys: ['rawgApiKey'], langs: 'en' },
 	{ id: 'steam', name: 'Steam', media: ['game'], langs: 'en' },

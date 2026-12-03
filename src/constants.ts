@@ -45609,6 +45609,8 @@ export interface ILibrarySettings {
 	// fork: search sources turned off, and media Search everything leaves out (src/searchSources.ts)
 	disabledSources: string[]
 	searchSkipMedia: string[]
+	// fork: Apple Music storefronts music search asks, in order ("jp,tw,us")
+	itunesStores: string
 	// the library as shelves: books as spines, films and games in disc cases, certificates framed, videos on floppies
 	shelfView: boolean
 	// accounts beyond each service's first; imports read them all, changes from notes go to the first
@@ -45711,6 +45713,7 @@ export const DEFAULT_SETTINGS: ILibrarySettings = {
 	searchFolded: [],
 	disabledSources: [],
 	searchSkipMedia: [],
+	itunesStores: 'jp,tw,us',
 	shelfView: false,
 	extraAccounts: {},
 	accountSwap: null,

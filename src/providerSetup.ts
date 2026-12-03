@@ -12,6 +12,8 @@ import { CollectibleProvider } from './providers/collectibles'
 import { ComicsProvider } from './providers/comics'
 import { ComicsAggregatorProvider } from './providers/comicsAggregator'
 import { DeezerProvider } from './providers/deezer'
+import { ITunesProvider, parseStores } from './providers/itunes'
+import { MusicAggregatorProvider } from './providers/musicAggregator'
 import { GameAggregatorProvider } from './providers/gameAggregator'
 import { GameTrailerFinder } from './providers/gameTrailer'
 import { GoogleBooksProvider } from './providers/googlebooks'
@@ -55,7 +57,10 @@ export function registerProviders(registry: ProviderRegistry, env: ProviderEnv, 
 		gateSearch(new SteamProvider(trailers), 'steam', on),
 		gateSearch(new WikidataGameProvider(), 'wikidata-games', on)
 	), bangumi('bangumi-games'), 'game'))
-	registry.register(gateSearch(new DeezerProvider(), 'deezer', on))
+	registry.register(new MusicAggregatorProvider(
+		gateSearch(new ITunesProvider(() => parseStores(env.settings().itunesStores ?? '')), 'itunes', on),
+		gateSearch(new DeezerProvider(), 'deezer', on)
+	))
 	registry.register(new CollectibleProvider(key('numistaApiKey'), on))
 	registry.register(gateSearch(new CertificateProvider(), 'certificates', on))
 	registry.register(withBangumi(new AnimeAggregatorProvider(
