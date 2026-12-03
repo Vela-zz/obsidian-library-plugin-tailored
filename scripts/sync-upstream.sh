@@ -7,6 +7,7 @@
 #
 # The version fields (package.json, package-lock.json, manifest.json) belong
 # to this fork's release-please line: on conflict they keep this fork's side.
+# So does README.md, which describes this fork.
 set -euo pipefail
 
 UPSTREAM_URL="https://github.com/venvk/obsidian-library-plugin.git"
@@ -48,6 +49,11 @@ else
 			git checkout --ours -- "$path" && git add -- "$path"
 		fi
 	done
+	# The README describes this fork, not upstream.
+	if git ls-files -u -- README.md | grep -q .; then
+		echo "Conflict in README.md: keeping this fork's README." >&2
+		git checkout --ours -- README.md && git add -- README.md
+	fi
 	if git ls-files -u | grep -q .; then
 		echo "Conflicts left to resolve by hand:" >&2
 		git diff --name-only --diff-filter=U >&2
