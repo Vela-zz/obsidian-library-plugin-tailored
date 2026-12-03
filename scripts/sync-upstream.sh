@@ -5,10 +5,10 @@
 #   scripts/sync-upstream.sh          merge and stop for review
 #   scripts/sync-upstream.sh --push   also push the branch to origin
 #
-# On conflict, the version files (manifest.json, package.json,
-# package-lock.json, versions.json) take upstream's content and keep this
-# fork's id, name and version (scripts/forkFields.mjs), and README.md keeps
-# this fork's. .github/upstream-version records the upstream version merged,
+# The version files (manifest.json, package.json, package-lock.json,
+# versions.json) take the merge's content, upstream's where they conflict,
+# and keep this fork's id, name and version (scripts/forkFields.mjs). On
+# conflict README.md keeps this fork's. .github/upstream-version records the upstream version merged,
 # for the release notes. Workflows upstream adds or changes are listed for
 # review: they would run in this repository.
 set -euo pipefail
@@ -45,18 +45,16 @@ else
 		case "$path" in ''|'#'*) continue ;; esac
 		if git ls-files -u -- "$path" | grep -q .; then git rm -q -- "$path"; fi
 	done < .github/upstream-ignore
-	# Version files: upstream's content, this fork's id, name and version.
-	conflicted=()
-	for path in manifest.json package.json package-lock.json versions.json; do
-		if git ls-files -u -- "$path" | grep -q .; then conflicted+=("$path"); fi
-	done
-	if [ "${#conflicted[@]}" -gt 0 ]; then node scripts/forkFields.mjs "${conflicted[@]}"; fi
 	# The README describes this fork, not upstream.
 	if git ls-files -u -- README.md | grep -q .; then
 		echo "Conflict in README.md: keeping this fork's README." >&2
 		git checkout --ours -- README.md && git add -- README.md
 	fi
 fi
+
+# Version files, clean or conflicted: the merge's content with this fork's
+# id, name and version (a clean merge can carry upstream's version bump too).
+node scripts/forkFields.mjs
 
 # The upstream version this merge brings in, part of the merge commit.
 echo "$version" > .github/upstream-version

@@ -1,11 +1,14 @@
-// The fields this fork owns in upstream's version files. When an upstream
-// merge conflicts in one of them, scripts/sync-upstream.sh runs
-//   node scripts/forkFields.mjs <file>...
-// which takes upstream's whole file (its dependencies, minAppVersion,
-// description) and puts back only the fork's fields: its plugin id and name,
-// so Obsidian never swaps it for the community plugin, and its own version line.
+// The fields this fork owns in upstream's version files. After every upstream
+// merge, clean or not, scripts/sync-upstream.sh runs
+//   node scripts/forkFields.mjs
+// which keeps the merge's content of each file (upstream's whole file where it
+// conflicted: its dependencies, minAppVersion, description) and puts back the
+// fork's own fields from before the merge: its plugin id and name, so Obsidian
+// never swaps it for the community plugin, and its own version line. A clean
+// merge needs this too: where the fork never changed a version line, upstream's
+// bump merges without a conflict.
 import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const keep = (paths) => (ours, theirs) => {
@@ -27,7 +30,7 @@ export const FORK_FIELDS = {
 	'versions.json': (ours, theirs) => ({ ...theirs, ...ours }),
 }
 
-// ours: this fork's side of the conflict; theirs: upstream's. Written in upstream's layout.
+// ours: the fork's file before the merge; theirs: the merge's (upstream's where it conflicted). Written in theirs' layout.
 export function resolveForkFields(file, ours, theirs) {
 	const merge = FORK_FIELDS[file]
 	if (!merge) throw new Error(`forkFields: no fork fields for ${file}`)
@@ -35,12 +38,20 @@ export function resolveForkFields(file, ours, theirs) {
 	return theirs.endsWith('\n') ? `${text}\n` : text
 }
 
-// CLI: resolve each conflicted file from the merge's stages and mark it resolved.
+// CLI, during a merge: each version file from the merge (or upstream's side where it
+// conflicted) with the fork's fields from HEAD, staged.
 if (import.meta.url.startsWith('file:') && process.argv[1] === fileURLToPath(import.meta.url)) {
-	const stage = (n, file) => execFileSync('git', ['show', `:${n}:${file}`], { encoding: 'utf8' })
-	for (const file of process.argv.slice(2)) {
-		writeFileSync(file, resolveForkFields(file, stage(2, file), stage(3, file)))
-		execFileSync('git', ['add', '--', file])
-		console.error(`Conflict in ${file}: took upstream's file and kept this fork's own fields.`)
+	const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
+	for (const file of Object.keys(FORK_FIELDS)) {
+		const conflicted = git('ls-files', '-u', '--', file) !== ''
+		if (!conflicted && !existsSync(file)) continue
+		const theirs = conflicted ? git('show', `:3:${file}`) : readFileSync(file, 'utf8')
+		const ours = git('show', `HEAD:${file}`)
+		const merged = resolveForkFields(file, ours, theirs)
+		if (conflicted || merged !== theirs) {
+			writeFileSync(file, merged)
+			git('add', '--', file)
+			console.error(`${file}: ${conflicted ? "took upstream's file and kept" : 'put back'} this fork's own fields.`)
+		}
 	}
 }
