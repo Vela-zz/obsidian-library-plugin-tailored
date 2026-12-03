@@ -43,3 +43,32 @@ describe('registerProviders', () => {
 		for (const url of urls) expect(url).toContain('steampowered.com')
 	})
 })
+
+describe('registerProviders: Bangumi', () => {
+	it('asks Bangumi for anime, manga and games, each behind its own switch', async () => {
+		for (const [type, id] of [['anime', 'bangumi-anime'], ['comic', 'bangumi-manga'], ['game', 'bangumi-games']] as const) {
+			vi.mocked(requestUrl).mockClear()
+			const registry = new ProviderRegistry()
+			registerProviders(registry, env, (source) => source === id)
+			await registry.forType(type)?.search('葬送的芙莉莲', type)
+			const hosts = vi.mocked(requestUrl).mock.calls.map(([param]) => new URL(typeof param === 'string' ? param : param.url).hostname)
+			expect(hosts, type).toEqual(['api.bgm.tv'])
+		}
+	})
+
+	it('keeps the sources notes record', () => {
+		const registry = new ProviderRegistry()
+		registerProviders(registry, env)
+		expect(registry.forType('anime')?.id).toBe('anilist')
+		expect(registry.forType('comic')?.id).toBe('comics')
+		expect(registry.forType('game')?.id).toBe('games')
+	})
+
+	it('fetches a bgm: note from Bangumi in the full registry', async () => {
+		const registry = new ProviderRegistry()
+		registerProviders(registry, env)
+		await registry.forType('anime')?.fetch('bgm:400602', 'anime')
+		const urls = vi.mocked(requestUrl).mock.calls.map(([param]) => (typeof param === 'string' ? param : param.url))
+		expect(urls).toEqual(['https://api.bgm.tv/v0/subjects/400602'])
+	})
+})
