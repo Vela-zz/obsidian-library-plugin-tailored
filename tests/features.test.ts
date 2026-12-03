@@ -41,6 +41,15 @@ describe('features.json', () => {
 		expect(() => checkFeatures({ nft: 'no' })).toThrow(/"nft" must be true or false/)
 	})
 
+	it('rejects names every object inherits, and a file that is not an object', () => {
+		expect(() => checkFeatures(JSON.parse('{"nft": false, "constructor": true}'))).toThrow(/unknown feature "constructor"/)
+		expect(() => checkFeatures(JSON.parse('{"nft": false, "toString": false}'))).toThrow(/unknown feature "toString"/)
+		expect(() => checkFeatures(JSON.parse('{"nft": false, "__proto__": true}'))).toThrow(/unknown feature "__proto__"/)
+		expect(() => checkFeatures(Object.create({ nft: false }))).toThrow(/missing "nft"/)
+		expect(() => checkFeatures(null)).toThrow(/must be an object/)
+		expect(() => checkFeatures([])).toThrow(/must be an object/)
+	})
+
 	it('becomes the constants the code reads', () => {
 		expect(featureDefines({ nft: false })).toEqual({ __FEATURE_NFT__: 'false' })
 	})

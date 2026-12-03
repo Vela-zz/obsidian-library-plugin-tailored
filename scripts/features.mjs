@@ -27,13 +27,15 @@ export function readFeatures(path = new URL('../features.json', import.meta.url)
 }
 
 // A typo or a missing switch stops the build instead of building something else.
+// Own properties only: `in` would also accept names every object inherits (constructor, toString, __proto__).
 export function checkFeatures(features) {
+	if (typeof features !== 'object' || features === null || Array.isArray(features)) throw new Error('features.json must be an object, e.g. { "nft": false }')
 	for (const [name, value] of Object.entries(features)) {
-		if (!(name in FEATURES)) throw new Error(`features.json: unknown feature "${name}"; known: ${Object.keys(FEATURES).join(', ')}`)
+		if (!Object.hasOwn(FEATURES, name)) throw new Error(`features.json: unknown feature "${name}"; known: ${Object.keys(FEATURES).join(', ')}`)
 		if (typeof value !== 'boolean') throw new Error(`features.json: "${name}" must be true or false`)
 	}
 	for (const name of Object.keys(FEATURES)) {
-		if (!(name in features)) throw new Error(`features.json: missing "${name}" (${FEATURES[name]})`)
+		if (!Object.hasOwn(features, name)) throw new Error(`features.json: missing "${name}" (${FEATURES[name]})`)
 	}
 	return features
 }
