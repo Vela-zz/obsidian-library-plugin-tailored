@@ -1,0 +1,104 @@
+name: Publish
+
+# A version tag (e.g. 2.8.0, pushed by `npm version <bump>` and
+# `git push --follow-tags`) builds the plugin and publishes a GitHub release
+# with main.js, manifest.json and styles.css, the files Obsidian and BRAT
+# download. Named publish.yml, not release.yml: upstream has its own
+# release.yml, which this fork keeps deleted (.github/upstream-ignore).
+on:
+    push:
+        tags:
+            - "[0-9]+.[0-9]+.[0-9]+"
+
+permissions: {}
+
+concurrency:
+    group: publish-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    # npm ci runs dependency scripts: this job holds only a read token and
+    # hands the built files to the release job.
+    build:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Use Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: "24.x"
+                  cache: npm
+
+            # Obsidian downloads the release whose tag equals manifest.json's version.
+            - name: Check tag matches the versions
+              env:
+                  TAG: ${{ github.ref_name }}
+              run: |
+                  manifest="$(node -p "require('./manifest.json').version")"
+                  package="$(node -p "require('./package.json').version")"
+                  if [ "$TAG" != "$manifest" ] || [ "$TAG" != "$package" ]; then
+                      echo "Tag $TAG does not match manifest.json ($manifest) and package.json ($package)" >&2
+                      exit 1
+                  fi
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Lint
+              run: npm run lint
+
+            - name: Test
+              run: npm test
+
+            - name: Build plugin
+              run: npm run build
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: plugin
+                  path: |
+                      main.js
+                      manifest.json
+                      styles.css
+                  if-no-files-found: error
+
+    release:
+        needs: build
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            id-token: write
+            attestations: write
+
+        steps:
+            - uses: actions/download-artifact@v8
+              with:
+                  name: plugin
+
+            # Attestations need a public repository (or Enterprise Cloud for private ones).
+            - name: Attest build artifacts
+              if: ${{ !github.event.repository.private }}
+              uses: actions/attest@v4
+              with:
+                  subject-path: |
+                      main.js
+                      manifest.json
+                      styles.css
+
+            # Notes list the pull requests merged since the previous tag.
+            # A release that already exists fails here instead of being replaced.
+            - name: Create release
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  TAG: ${{ github.ref_name }}
+              run: |
+                  gh release create "$TAG" \
+                      --repo "$GITHUB_REPOSITORY" \
+                      --verify-tag \
+                      --title "$TAG" \
+                      --generate-notes \
+                      main.js manifest.json styles.css
