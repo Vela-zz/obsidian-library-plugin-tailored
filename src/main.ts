@@ -3019,6 +3019,7 @@ export default class LibraryPlugin extends Plugin {
 		card?: HTMLElement | null
 		onTokenImageResolved?: (url: string) => void
 	}): void {
+		if (!NFT_ENABLED) return // fork: NFT is turned off
 		if (this.unloaded || this.nftImageNegative.has(item.key)) return
 		if (!this.nftTokenQueue.some(q => q.key === item.key)) {
 			this.nftTokenQueue.push(item)
