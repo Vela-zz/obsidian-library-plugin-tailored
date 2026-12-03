@@ -18,10 +18,18 @@ Version numbers continue from the original's 2.7.5 but follow this build's own c
 
 ## Install
 
-This build has the same plugin id (`library`) as the original and replaces it: install one or the other. Your notes stay the same Markdown, but notes made from Bangumi or Apple Music refresh only with this build.
+This build is its own plugin, **Library (Customized)** with the id `library-tailored`, so Obsidian never replaces it with an update of the original. It reads the same notes, but it uses the same `library` code block and Library tab as the original, so keep only one of the two turned on. Notes made from Bangumi or Apple Music refresh only with this build.
 
 - With [BRAT](https://github.com/TfTHacker/obsidian42-brat): add `Vela-zz/obsidian-library-plugin-tailored`.
-- By hand: copy `main.js`, `manifest.json` and `styles.css` from a [release](https://github.com/Vela-zz/obsidian-library-plugin-tailored/releases) into `.obsidian/plugins/library/` in your vault.
+- By hand: copy `main.js`, `manifest.json` and `styles.css` from a [release](https://github.com/Vela-zz/obsidian-library-plugin-tailored/releases) into `.obsidian/plugins/library-tailored/` in your vault.
+
+Coming from the original in the same vault:
+
+1. Turn the original Library off in *Settings → Community plugins*.
+2. Copy `.obsidian/plugins/library/data.json` to `.obsidian/plugins/library-tailored/data.json`, to keep your settings, API keys and connected accounts.
+3. Turn on Library (Customized). Hotkeys set for Library commands need setting again.
+
+Each release names the version of the original it is based on.
 
 ## Privacy
 
