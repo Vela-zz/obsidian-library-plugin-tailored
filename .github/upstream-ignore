@@ -2,4 +2,7 @@
 # them deleted when an upstream change to them conflicts with the deletion.
 .github/workflows/check.yml
 .github/workflows/release.yml
+.github/workflows/auto-merge.yml
+.github/workflows/delete-merged-branches.yml
+.github/workflows/wiki.yml
 .github/FUNDING.yml

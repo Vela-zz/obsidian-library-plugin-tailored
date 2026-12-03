@@ -1,6 +1,6 @@
 # Developing this fork
 
-This repository is a personal fork of [venvk/obsidian-library-plugin](https://github.com/venvk/obsidian-library-plugin).
+This repository is a customized fork of [venvk/obsidian-library-plugin](https://github.com/venvk/obsidian-library-plugin).
 Upstream fixes and features are merged **into** this fork; nothing is ever pushed back.
 
 ## Setup
@@ -24,24 +24,42 @@ Recorded API responses used as fixtures go in `tests/fixtures/`.
    `feat/<topic>`, `fix/<topic>`, `perf/<topic>`, `refactor/<topic>`, `test/<topic>`, `docs/<topic>`,
    `ci/<topic>`, `chore/<topic>`. Several features can be developed in parallel on their own branches;
    a feature that needs another one's code branches from it and its pull request targets it until it merges.
+   Before merging the base of such a stack, retarget the pull requests on top of it to `main`:
+   deleting a merged branch closes the pull requests that still target it.
 2. **TDD**: write the failing test first, then the code that makes it pass, then refactor.
 3. **Commit** with [Conventional Commits](https://www.conventionalcommits.org/):
    `type(scope): summary` in English, imperative mood. A breaking change uses `!` or a `BREAKING CHANGE:` footer.
-4. **Pull request** into `main`. `main` accepts changes only through pull requests, and only after the
-   `check` job (lint, test, build) passes. The PR title must also be a Conventional Commit
-   (checked by the *PR title* workflow), because feature PRs are **squash-merged** and the title becomes
-   the commit on `main`.
+4. **Pull request** into `main`, merged once the `check` job (lint, test, build) passes. Feature pull requests
+   are **squash-merged**, so give them a Conventional Commit title: it becomes the commit on `main` and the
+   line in the release notes.
+
+## CI/CD
+
+| Workflow | Runs on | Does |
+| --- | --- | --- |
+| `ci.yml` | pull requests, pushes to `main` | lint, test, build (`check` job), read-only token |
+| `publish.yml` | a version tag such as `2.8.0` | checks the tag against `manifest.json` and `package.json`, lints, tests, builds, then publishes the GitHub release with `main.js`, `manifest.json`, `styles.css` |
+| `upstream-watch.yml` | weekly | keeps one `upstream` issue listing upstream commits not merged yet |
+| `dependabot.yml` | monthly | one grouped pull request for GitHub Actions updates; npm security fixes |
+
+No workflow uses `pull_request_target`, which runs with a write token in this repository
+([why that matters](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)).
+Keep it that way: pull request checks run on `pull_request`.
 
 ## Versioning and releases
 
-[Semantic Versioning](https://semver.org/), driven by [release-please](https://github.com/googleapis/release-please):
+[Semantic Versioning](https://semver.org/), tagged by hand from `main`:
 
-- Every push to `main` updates an open release pull request with the next version
-  (`feat` → minor, `fix`/`perf` → patch, `!` → major) and `CHANGELOG.md`.
-- Merging that pull request tags the version (no `v` prefix: Obsidian needs the tag to equal
-  `manifest.json`'s version) and creates the GitHub release; the *Release* workflow then builds the plugin
-  and attaches `main.js`, `manifest.json` and `styles.css`.
-- Never bump versions by hand. `versions.json` only needs a new entry when `minAppVersion` changes.
+```sh
+git switch main && git pull
+npm version minor        # or patch / major: bumps package.json, manifest.json, versions.json, commits and tags
+git push --follow-tags   # the tag starts publish.yml
+```
+
+- Tags have no `v` prefix (`.npmrc`): Obsidian needs the tag to equal `manifest.json`'s version.
+- Pick the bump from what was merged since the last tag: a `feat` → minor, only `fix`/`perf` → patch,
+  a breaking change → major.
+- The release notes list the pull requests merged since the previous tag.
 - The version line continues from upstream 2.7.5. This fork's versions will not match upstream's.
 
 Install a release with [BRAT](https://github.com/TfTHacker/obsidian42-brat) (`Vela-zz/obsidian-library-plugin-tailored`)
@@ -57,30 +75,26 @@ scripts/sync-upstream.sh --push
 ```
 
 It merges `upstream/main` into `chore/sync-upstream-<version>` off `origin/main`, keeps files this fork
-deleted (`.github/upstream-ignore`) deleted, keeps this fork's version fields and README, and runs lint, tests and build.
-Open a pull request titled `chore(upstream): merge upstream <version>` and merge it with
+deleted (`.github/upstream-ignore`) deleted, keeps this fork's version fields and README, lists any workflow
+upstream adds or changes, and runs lint, tests and build. Review listed workflows before merging: they would
+run here. Open a pull request titled `chore(upstream): merge upstream <version>` and merge it with
 **Create a merge commit**, never squash: the merge commit is what lets the next sync start where this one ended.
+
+## Repository settings
+
+- Actions enabled (*Actions* tab → enable workflows).
+- *Settings → General*: squash and merge-commit merges allowed; "Automatically delete head branches" on.
+- *Settings → Actions → General → Workflow permissions*: read repository contents (the default). Workflows
+  ask for more per job.
 
 ## Private repository
 
 Nothing here depends on being a GitHub fork: upstream is fetched by URL. The repository can leave the fork
 network (*Settings → General → Danger Zone → Leave fork network*) and then be made private. Then:
 
-- Rulesets on private repositories need GitHub Pro or above; on GitHub Free, "pull requests only" is a habit,
-  not enforced.
 - The release skips build attestations (they need a public repository or Enterprise Cloud).
 - Actions minutes count against the private-repository allowance (a CI run takes a couple of minutes).
 - BRAT installs from a private repository only with a GitHub token.
-
-## Repository settings this workflow expects
-
-- Actions enabled for the fork (*Actions* tab → enable workflows).
-- *Settings → Actions → General → Workflow permissions*: "Allow GitHub Actions to create and approve pull
-  requests" (release-please opens the release pull request).
-- A ruleset on `main`: pull request required, status check `check` required, no force pushes or deletion.
-  Import `.github/rulesets/main.json` under *Settings → Rules → Rulesets → New ruleset → Import a ruleset*.
-  Admins may bypass it only inside a pull request (e.g. before Actions run), never with a direct push.
-- Squash and merge-commit merges allowed; branches deleted after merge.
 
 ## Keeping upstream merges easy
 

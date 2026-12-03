@@ -1,7 +1,8 @@
 name: CI
 
-# Lint, test and build every pull request and every push to main.
-# The job id "check" is the status check the main branch ruleset requires.
+# Lint, test and build every pull request and every push to main. Runs on
+# pull_request with a read-only token: no workflow here uses
+# pull_request_target, which runs with write access in the base repository.
 on:
     pull_request:
     push:

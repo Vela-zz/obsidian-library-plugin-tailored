@@ -6,8 +6,9 @@
 #   scripts/sync-upstream.sh --push   also push the branch to origin
 #
 # The version fields (package.json, package-lock.json, manifest.json) belong
-# to this fork's release-please line: on conflict they keep this fork's side.
-# So does README.md, which describes this fork.
+# to this fork's own version line: on conflict they keep this fork's side.
+# So does README.md, which describes this fork. Workflows upstream adds or
+# changes are listed for review: they would run in this repository.
 set -euo pipefail
 
 UPSTREAM_URL="https://github.com/venvk/obsidian-library-plugin.git"
@@ -61,6 +62,15 @@ else
 		exit 2
 	fi
 	git commit --no-edit
+fi
+
+workflows="$(git diff --name-status origin/main HEAD -- .github/workflows)"
+if [ -n "$workflows" ]; then
+	echo
+	echo "Upstream adds or changes these workflows; review them before the pull request." >&2
+	echo "A workflow this fork does not want goes in .github/upstream-ignore and is deleted here." >&2
+	echo "$workflows" >&2
+	echo
 fi
 
 npm ci --no-audit --no-fund
