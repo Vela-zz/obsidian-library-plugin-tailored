@@ -2,3 +2,4 @@
 # them deleted when an upstream change to them conflicts with the deletion.
 .github/workflows/check.yml
 .github/workflows/release.yml
+.github/FUNDING.yml

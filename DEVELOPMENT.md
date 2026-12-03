@@ -57,7 +57,7 @@ scripts/sync-upstream.sh --push
 ```
 
 It merges `upstream/main` into `chore/sync-upstream-<version>` off `origin/main`, keeps files this fork
-deleted (`.github/upstream-ignore`) deleted, keeps this fork's version fields, and runs lint, tests and build.
+deleted (`.github/upstream-ignore`) deleted, keeps this fork's version fields and README, and runs lint, tests and build.
 Open a pull request titled `chore(upstream): merge upstream <version>` and merge it with
 **Create a merge commit**, never squash: the merge commit is what lets the next sync start where this one ended.
 
