@@ -11,6 +11,7 @@ If you just want the plugin, install the original from Obsidian's Community plug
 - **Search sources you can turn off.** A Search tab in the settings has a switch for each medium and for each source, with the languages the source is good at and whether it needs an API key. Chips under the search box turn a medium on or off for the current search. Search starts 350 ms after you stop typing (was 1 s) and redraws once when several sources answer together. Imports, refresh and sync still use every source.
 - **Bangumi for anime, manga and games**, no key. Titles come in Chinese, or in the original language when titles are set to *native*, with the studio, writer and artist or developer, genres, episode count, `Rating Bangumi` and the Chinese summary. Bangumi's results come first for Chinese and Japanese searches. An anime note made from Bangumi has no AniList or MyAnimeList id, so list sync and airing dates skip it: pick the AniList result when you need those.
 - **Apple Music for albums**, no key. Searched first, on the storefronts set in the Search tab (`jp, tw, us` by default), with tracks in disc order, running time, a large cover and the Apple Music link. Put `us` first to get Western artists' names in English rather than katakana. Deezer is still searched after it, and older Deezer notes still refresh.
+- **NFT support turned off**: no NFT settings tab, no Etherscan or OpenSea key, no NFT commands and no wallet imports, so no blockchain explorer or NFT service is asked anything. NFT notes already in a vault stay and still show, their pictures loading from where they are stored; the code stays too, behind `NFT_ENABLED` in `src/forkFeatures.ts`.
 - **Development**: tests, CI, tag-driven releases and a script to merge upstream changes. See [DEVELOPMENT.md](DEVELOPMENT.md).
 
 Version numbers continue from the original's 2.7.5 but follow this build's own changes, so they don't match the original's releases.
@@ -24,7 +25,7 @@ This build has the same plugin id (`library`) as the original and replaces it: i
 
 ## Privacy
 
-Same as the [original](https://github.com/venvk/obsidian-library-plugin#privacy), plus these hosts:
+Same as the [original](https://github.com/venvk/obsidian-library-plugin#privacy), without the NFT import hosts, plus these:
 
 | Hosts | Use | Data sent |
 | --- | --- | --- |

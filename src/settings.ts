@@ -20,6 +20,7 @@ import type { WatchSite } from "./watchSites";
 import type { AccountService } from "./constants";
 import { TYPE_DEFAULTS, addCategoryTop, categoryLabel, cleanFolder, isBuiltInCategory, isDefaultTypeValue, isNftCategory, newCategory, ownCreators, sectionOrder, splitOrder, type SectionEntry } from "./categories";
 import { tr } from "./i18n";
+import { withoutNftPages, withoutNftSettings } from "./forkFeatures";
 import { DEFAULT_ITUNES_STORES } from "./providers/itunes";
 import { SEARCH_ORDER, isMediumOn, isSourceOn, setMediumOn, setSourceOn, sourceStatus, sourcesFor, type SearchSource } from "./searchSources";
 import { ANILIST_CLIENT_ID, aniListViewer, anilistAuthUrl, tokenFromInput } from "./anilistSync";
@@ -115,7 +116,8 @@ export class LibrarySettingTab extends PluginSettingTab {
 	// 1.13+: a tab strip, then every section, shown while its tab is open; all of them indexed for the settings search.
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		const items: SettingDefinitionItem[] = [{ name: "", searchable: false, render: (row) => this.tabStrip(row.settingEl, () => this.refreshVisibility()) }];
-		for (const section of this.sections()) {
+		// fork: without the features this build turns off
+		for (const section of withoutNftSettings(this.sections())) {
 			const page = section.page;
 			items.push({ type: "group", heading: section.heading, visible: () => this.page === page, items: section.rows.map((row) => this.definition(row)) });
 		}
@@ -126,7 +128,8 @@ export class LibrarySettingTab extends PluginSettingTab {
 	private tabStrip(el: HTMLElement, open: () => void): void {
 		el.empty();
 		el.className = "library-settings-tabs";
-		for (const page of PAGES) {
+		// fork: without the features this build turns off
+		for (const page of withoutNftPages(PAGES)) {
 			const tab = el.createEl("button", { cls: page === this.page ? "is-active" : "" });
 			setIcon(tab.createSpan(), PAGE_ICONS[page]);
 			tab.createSpan({ text: this.pageName(page) });
@@ -192,7 +195,8 @@ export class LibrarySettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 		this.tabStrip(containerEl.createDiv(), () => this.draw());
-		for (const section of this.sections()) {
+		// fork: without the features this build turns off
+		for (const section of withoutNftSettings(this.sections())) {
 			if (section.page !== this.page) continue;
 			if (section.heading) new Setting(containerEl).setName(section.heading).setHeading();
 			for (const row of section.rows) {
