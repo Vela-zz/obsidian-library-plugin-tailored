@@ -74,7 +74,9 @@ jobs:
             - name: Build plugin
               run: npm run build
 
+            # Attestations need a public repository (or Enterprise Cloud for private ones).
             - name: Attest build artifacts
+              if: ${{ !github.event.repository.private }}
               uses: actions/attest@v4
               with:
                   subject-path: |

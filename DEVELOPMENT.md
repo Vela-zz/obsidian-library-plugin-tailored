@@ -61,6 +61,17 @@ deleted (`.github/upstream-ignore`) deleted, keeps this fork's version fields, a
 Open a pull request titled `chore(upstream): merge upstream <version>` and merge it with
 **Create a merge commit**, never squash: the merge commit is what lets the next sync start where this one ended.
 
+## Private repository
+
+Nothing here depends on being a GitHub fork: upstream is fetched by URL. The repository can leave the fork
+network (*Settings → General → Danger Zone → Leave fork network*) and then be made private. Then:
+
+- Rulesets on private repositories need GitHub Pro or above; on GitHub Free, "pull requests only" is a habit,
+  not enforced.
+- The release skips build attestations (they need a public repository or Enterprise Cloud).
+- Actions minutes count against the private-repository allowance (a CI run takes a couple of minutes).
+- BRAT installs from a private repository only with a GitHub token.
+
 ## Repository settings this workflow expects
 
 - Actions enabled for the fork (*Actions* tab → enable workflows).

@@ -35,10 +35,12 @@ jobs:
                   echo "count=$count" >> "$GITHUB_OUTPUT"
                   version="$(git show upstream/main:manifest.json | jq -r .version)"
                   echo "version=$version" >> "$GITHUB_OUTPUT"
+                  # compared inside upstream, so the link works whether or not this repository is still a fork
+                  base="$(git merge-base HEAD upstream/main)"
                   {
                       echo "Upstream \`${UPSTREAM}\` main is at **${version}** with **${count}** commit(s) not merged here."
                       echo
-                      echo "Compare: https://github.com/${GITHUB_REPOSITORY}/compare/main...${UPSTREAM%%/*}:${UPSTREAM#*/}:main"
+                      echo "Compare: https://github.com/${UPSTREAM}/compare/${base}...main"
                       echo
                       echo "To merge: \`scripts/sync-upstream.sh\`, then open a pull request titled \`chore(upstream): merge upstream ${version}\` and merge it with **Create a merge commit** (not squash), so the next sync starts from it."
                       echo
