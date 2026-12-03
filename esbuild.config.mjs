@@ -1,6 +1,8 @@
 import esbuild from "esbuild";
 import process from "process";
 import { builtinModules } from 'node:module';
+// fork: build-time switches from features.json
+import { featureDefines, featurePlugin } from "./scripts/features.mjs";
 
 const banner =
 `/*
@@ -41,6 +43,9 @@ const context = await esbuild.context({
 	minify: prod,
 	// letters as UTF-8, not \u escapes: the locale table stays under the 5 MB Obsidian Sync limit
 	charset: "utf8",
+	// fork: code behind a switch that is off is left out
+	define: featureDefines(),
+	plugins: [featurePlugin()],
 });
 
 if (prod) {

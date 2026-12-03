@@ -33,6 +33,33 @@ Recorded API responses used as fixtures go in `tests/fixtures/`.
    are **squash-merged**, so give them a Conventional Commit title: it becomes the commit on `main` and the
    line in the release notes.
 
+## Build-time features
+
+`features.json` switches optional parts of the plugin on or off for every build (`npm run build`,
+`npm run dev`, the release) and for the tests:
+
+```json
+{
+	"nft": false
+}
+```
+
+- `nft`: NFTs (wallet imports, the NFT settings tab, its API keys and commands). Off in this fork.
+
+A switch that is off:
+
+1. becomes the constant `__FEATURE_<NAME>__ = false` (esbuild and vitest `define`, declared in
+   `src/features.d.ts`), which `src/forkFeatures.ts` exposes as a flag (`NFT_ENABLED`). Upstream files check
+   that flag at one-line `// fork:` hooks to hide the feature and return before running it;
+2. swaps the feature's module for a stub (`src/nftOff.ts` for `src/nft.ts`) that passes its pure helpers through
+   and replaces its network functions, so the bundler leaves that code out of `main.js`.
+
+The feature's source stays untouched, so upstream changes to it still merge cleanly. To bring one back, set it to
+`true` and build. `scripts/features.mjs` checks the file (an unknown or missing name, or a value other than
+`true`/`false`, stops the build), and `tests/features.test.ts` builds the bundle both ways to check which
+functions are in it. When an upstream sync adds a network function to `nft.ts` that other files call, add it to
+the stub and to that test.
+
 ## CI/CD
 
 | Workflow | Runs on | Does |
@@ -100,6 +127,7 @@ network (*Settings → General → Danger Zone → Leave fork network*) and then
 
 - Put fork code in its own files (`src/searchSources.ts`, `src/providerSetup.ts`, `src/i18nFork.ts`, …) and
   keep edits to upstream files to small, commented hooks (`// fork: …`).
+- Fork switches for upstream features go in `src/forkFeatures.ts` and `features.json` (see *Build-time features*).
 - Fork interface text goes in `src/i18nFork.ts` (English, Chinese, Japanese; other languages fall back to
   English), not in upstream's locale table in `src/constants.ts`.
 - Fork styles go in the marked block at the end of `styles.css`.

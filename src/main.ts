@@ -20,6 +20,7 @@ import { LibrarySettingTab } from './settings'
 import { ProviderRegistry } from './providers/registry'
 import { registerProviders } from './providerSetup'
 import { SEARCH_ORDER, activeSources, isMediumOn, isSourceOn, normalizeSearchSettings, searchPlan, setMediumOn } from './searchSources'
+import { NFT_COMMANDS, NFT_ENABLED } from './forkFeatures'
 import { editionCovers, findChapters, workDescription } from './providers/openlibrary'
 import { COLLECTIBLE_SOURCE, setCards, type SetCard } from './providers/collectibles'
 import { CERTIFICATE_SOURCE, drawnCertificate } from './providers/certificates'
@@ -715,6 +716,8 @@ export default class LibraryPlugin extends Plugin {
 			name: tr('cmd.updateAll'),
 			callback: () => { void this.updateAll() }
 		})
+		// fork: NFT is turned off
+		if (!NFT_ENABLED) for (const id of NFT_COMMANDS) this.removeCommand(id)
 	}
 
 	onunload(): void {
@@ -2279,6 +2282,7 @@ export default class LibraryPlugin extends Plugin {
 	// NFTs of the wallets in the settings, consolidated into one note per contract/collection.
 	// A known note follows count and token IDs; duplicate single-token notes are cleaned up.
 	async nftImport(loud: boolean): Promise<void> {
+		if (!NFT_ENABLED) return // fork: NFT is turned off
 		if (this.nftImporting || !Platform.isDesktopApp) return
 		const wallets = walletPairs(this.settings.nftWallets)
 		if (wallets.length === 0) return
@@ -2510,6 +2514,7 @@ export default class LibraryPlugin extends Plugin {
 	}
 
 	async consolidateNftNotes(loud = false): Promise<{ consolidated: number; trashed: number }> {
+		if (!NFT_ENABLED) return { consolidated: 0, trashed: 0 } // fork: NFT is turned off
 		let consolidated = 0
 		let trashed = 0
 		const files = this.app.vault.getMarkdownFiles()
@@ -3014,6 +3019,7 @@ export default class LibraryPlugin extends Plugin {
 		card?: HTMLElement | null
 		onTokenImageResolved?: (url: string) => void
 	}): void {
+		if (!NFT_ENABLED) return // fork: NFT is turned off
 		if (this.unloaded || this.nftImageNegative.has(item.key)) return
 		if (!this.nftTokenQueue.some(q => q.key === item.key)) {
 			this.nftTokenQueue.push(item)

@@ -3,6 +3,7 @@ import { airingLabel, type Airing } from './airing'
 import type LibraryPlugin from './main'
 import { categoryLabel, ownCreators, sectionOrder, NFT_CATEGORY, VIDEO_CATEGORY, isNftCategory } from './categories'
 import { cleanCollectionName, looksLikeSpam, viaPinata } from './nft'
+import { NFT_ENABLED } from './forkFeatures'
 import { RATING_RT_ICON, type ICategory, type IStatsTop } from './constants'
 import type { ContentType } from './providers/types'
 import { compactNumber, formatNumber, relativeDay, tr, trCount } from './i18n'
@@ -1148,7 +1149,8 @@ export class LibraryView extends ItemView {
 			this.contentEl.querySelectorAll('.library-sort-menu.open').forEach(m => m.removeClass('open'))
 		})
 		// in the tab's header, right to left: each new action goes in front
-		if (Object.keys(this.plugin.settings.nftWallets).length > 0) this.addAction('merge', tr('cmd.consolidateNft'), () => void this.plugin.consolidateNftNotes(true))
+		// fork: NFT_ENABLED, as NFT is turned off
+		if (NFT_ENABLED && Object.keys(this.plugin.settings.nftWallets).length > 0) this.addAction('merge', tr('cmd.consolidateNft'), () => void this.plugin.consolidateNftNotes(true))
 		this.addAction('link', tr('cmd.rebuildLinks'), () => void this.plugin.rebuildGraphLinks())
 		this.addAction('files', tr('cmd.findDuplicates'), () => this.plugin.openDuplicates())
 		this.addAction('database', tr('cmd.refreshAll'), () => void this.plugin.refreshAll())
