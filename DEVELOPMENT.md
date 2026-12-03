@@ -81,3 +81,11 @@ network (*Settings → General → Danger Zone → Leave fork network*) and then
   Import `.github/rulesets/main.json` under *Settings → Rules → Rulesets → New ruleset → Import a ruleset*.
   Admins may bypass it only inside a pull request (e.g. before Actions run), never with a direct push.
 - Squash and merge-commit merges allowed; branches deleted after merge.
+
+## Keeping upstream merges easy
+
+- Put fork code in its own files (`src/searchSources.ts`, `src/providerSetup.ts`, `src/i18nFork.ts`, …) and
+  keep edits to upstream files to small, commented hooks (`// fork: …`).
+- Fork interface text goes in `src/i18nFork.ts` (English, Chinese, Japanese; other languages fall back to
+  English), not in upstream's locale table in `src/constants.ts`.
+- Fork styles go in the marked block at the end of `styles.css`.

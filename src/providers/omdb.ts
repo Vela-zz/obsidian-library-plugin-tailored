@@ -171,11 +171,14 @@ export class OmdbProvider implements ContentProvider {
 	private getKey: () => string
 	private enrichers: MetadataEnricher[]
 	private imdbConnected: () => boolean
+	// fork: whether a search source (src/searchSources.ts) is on
+	private sourceOn: (id: string) => boolean
 
-	constructor(getKey: () => string, enrichers: MetadataEnricher[] = [], imdbConnected: () => boolean = () => false) {
+	constructor(getKey: () => string, enrichers: MetadataEnricher[] = [], imdbConnected: () => boolean = () => false, sourceOn: (id: string) => boolean = () => true) {
 		this.getKey = getKey
 		this.enrichers = enrichers
 		this.imdbConnected = imdbConnected
+		this.sourceOn = sourceOn
 	}
 
 	private url(params: Record<string, string>): string {
@@ -236,8 +239,8 @@ export class OmdbProvider implements ContentProvider {
 		const kind = type === 'series' ? 'series' : 'movie'
 		const { title, year } = splitYear(query)
 		const open = this.searchOpen(query, title, kind)
-		const imdb = this.imdbConnected() ? within(this.searchImdb(title, kind), SEARCH_BUDGET_MS, []) : Promise.resolve([])
-		const keyed = this.getKey() && !this.resting() ? await within(this.searchOmdb(title, kind, year), SEARCH_BUDGET_MS, []) : []
+		const imdb = this.imdbConnected() && this.sourceOn('imdb') ? within(this.searchImdb(title, kind), SEARCH_BUDGET_MS, []) : Promise.resolve([])
+		const keyed = this.getKey() && !this.resting() && this.sourceOn('omdb') ? await within(this.searchOmdb(title, kind, year), SEARCH_BUDGET_MS, []) : []
 		return arrange([...(await imdb), ...keyed, ...(await open)], year)
 	}
 
@@ -290,8 +293,8 @@ export class OmdbProvider implements ContentProvider {
 	// Non-Latin queries lead with Wikidata labels; Latin with Cinemeta.
 	private async searchOpen(query: string, title: string, kind: 'movie' | 'series'): Promise<SearchResult[]> {
 		const [cinemeta, wikidata] = await Promise.all([
-			within(this.searchCinemeta(title, kind), SEARCH_BUDGET_MS, []),
-			within(this.searchWikidata(query, kind), SEARCH_BUDGET_MS, [])
+			this.sourceOn('cinemeta') ? within(this.searchCinemeta(title, kind), SEARCH_BUDGET_MS, []) : [],
+			this.sourceOn('wikidata-film') ? within(this.searchWikidata(query, kind), SEARCH_BUDGET_MS, []) : []
 		])
 		return NON_LATIN.test(query) ? [...wikidata, ...cinemeta] : [...cinemeta, ...wikidata]
 	}

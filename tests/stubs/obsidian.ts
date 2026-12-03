@@ -93,6 +93,12 @@ export class Modal {
 export class SuggestModal<T> extends Modal {
 	inputEl: HTMLInputElement = document.createElement('input')
 	resultContainerEl: HTMLElement = document.createElement('div')
+	constructor(app: App) {
+		super(app)
+		// as in Obsidian: the input's container, then the results, inside the modal
+		this.modalEl.createDiv({ cls: 'prompt-input-container' }).appendChild(this.inputEl)
+		this.modalEl.appendChild(this.resultContainerEl)
+	}
 	setPlaceholder(_text: string): void {}
 	getSuggestions(_query: string): T[] | Promise<T[]> {
 		return []

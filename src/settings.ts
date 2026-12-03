@@ -20,6 +20,7 @@ import type { WatchSite } from "./watchSites";
 import type { AccountService } from "./constants";
 import { TYPE_DEFAULTS, addCategoryTop, categoryLabel, cleanFolder, isBuiltInCategory, isDefaultTypeValue, isNftCategory, newCategory, ownCreators, sectionOrder, splitOrder, type SectionEntry } from "./categories";
 import { tr } from "./i18n";
+import { SEARCH_ORDER, isMediumOn, isSourceOn, setMediumOn, setSourceOn, sourceStatus, sourcesFor, type SearchSource } from "./searchSources";
 import { ANILIST_CLIENT_ID, aniListViewer, anilistAuthUrl, tokenFromInput } from "./anilistSync";
 import { codeFromInput, exchangeCode, makeVerifier, malAuthUrl, malClientPair } from "./malSync";
 import { PromptModal } from "./ui/promptModal";
@@ -57,9 +58,9 @@ interface Row {
 }
 
 // The tabs of the settings, each with its sections under the strip.
-type Page = "general" | "categories" | "connectors" | "wallets" | "keys" | "stats";
-const PAGES: Page[] = ["general", "categories", "connectors", "wallets", "keys", "stats"];
-const PAGE_ICONS: Record<Page, string> = { general: "settings", categories: "layout-grid", connectors: "plug", wallets: "wallet", keys: "key-round", stats: "bar-chart-3" };
+type Page = "general" | "categories" | "search" | "connectors" | "wallets" | "keys" | "stats";
+const PAGES: Page[] = ["general", "categories", "search", "connectors", "wallets", "keys", "stats"];
+const PAGE_ICONS: Record<Page, string> = { general: "settings", categories: "layout-grid", search: "search", connectors: "plug", wallets: "wallet", keys: "key-round", stats: "bar-chart-3" };
 
 // A group of rows; a group scopes row names: each category is its own (each has "Type value").
 interface Section {
@@ -601,7 +602,64 @@ export class LibrarySettingTab extends PluginSettingTab {
 					},
 				],
 			},
+			...this.searchSections(),
 		];
+	}
+
+	// Fork: the Search tab, a group per medium with its sources, each on or off.
+	private searchSections(): Section[] {
+		const settings = this.plugin.settings;
+		const sections: Section[] = [{ page: "search", heading: tr("settings.page.search"), rows: [note(tr("search.sources.desc"))] }];
+		// a source shared by media (film) is listed under the first
+		const listedUnder = new Map<string, ContentType>();
+		for (const type of SEARCH_ORDER) {
+			const rows: Row[] = [
+				{
+					name: tr("search.medium.name"),
+					desc: tr("search.medium.desc"),
+					render: (row) => {
+						row.addToggle((toggle) =>
+							toggle.setValue(isMediumOn(settings, type)).onChange(async (value) => {
+								setMediumOn(settings, type, value);
+								await this.plugin.saveSettings();
+							}),
+						);
+					},
+				},
+			];
+			const sources = sourcesFor(type);
+			const shared = sources.map((source) => listedUnder.get(source.id)).find((medium) => medium !== undefined);
+			if (shared) rows.push(note(tr("search.medium.shared", { medium: tr(`settings.default.${shared}`) })));
+			for (const source of sources) {
+				if (listedUnder.has(source.id)) continue;
+				listedUnder.set(source.id, type);
+				rows.push({
+					name: source.name,
+					desc: this.sourceDesc(source),
+					render: (row) => {
+						row.addToggle((toggle) =>
+							toggle.setValue(isSourceOn(settings, source.id)).onChange(async (value) => {
+								setSourceOn(settings, source.id, value);
+								await this.plugin.saveSettings();
+							}),
+						);
+					},
+				});
+			}
+			sections.push({ page: "search", heading: tr(`settings.default.${type}`), group: true, rows });
+		}
+		return sections;
+	}
+
+	private sourceDesc(source: SearchSource): string {
+		const status = sourceStatus(source, {
+			hasKey: (name) => this.plugin.apiKey(name).trim() !== "",
+			imdbConnected: this.plugin.settings.watchSites.imdb.connected,
+		});
+		const parts = [source.langs ? tr("search.source.langs", { langs: source.langs }) : ""];
+		if (status === "needs-key") parts.push(tr("search.source.needsKey"));
+		if (status === "needs-imdb") parts.push(tr("search.source.needsImdb"));
+		return parts.filter(Boolean).join(" ");
 	}
 
 	private libraryFolderRow(): Row {

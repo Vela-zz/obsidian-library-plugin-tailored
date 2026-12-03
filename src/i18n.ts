@@ -1,5 +1,6 @@
 import { getLanguage } from 'obsidian'
 import { localeMap, I18N, type SupportedLocale } from './constants'
+import { FORK_I18N } from './i18nFork'
 
 // The locale of an Obsidian language tag, resolved once per tag: tr() runs for every label drawn.
 const resolved: Record<string, SupportedLocale> = {}
@@ -18,7 +19,7 @@ function localeOf(language: string): SupportedLocale {
 
 export function tr(key: string, vars?: Record<string, string | number>): string {
 	const locale = localeOf(getLanguage().toLowerCase())
-	const template: string = I18N[locale]?.[key] ?? I18N.en[key] ?? key
+	const template: string = FORK_I18N[locale]?.[key] ?? I18N[locale]?.[key] ?? FORK_I18N.en?.[key] ?? I18N.en[key] ?? key
 	if (!vars) return template
 	return template.replace(/\{(\w+)\}/g, (_, name: string) =>
 		vars[name] !== undefined ? String(vars[name]) : ''

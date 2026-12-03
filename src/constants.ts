@@ -45606,6 +45606,9 @@ export interface ILibrarySettings {
 	filterState: Record<string, Record<string, string>>
 	// media folded in the Add content search
 	searchFolded: string[]
+	// fork: search sources turned off, and media Search everything leaves out (src/searchSources.ts)
+	disabledSources: string[]
+	searchSkipMedia: string[]
 	// the library as shelves: books as spines, films and games in disc cases, certificates framed, videos on floppies
 	shelfView: boolean
 	// accounts beyond each service's first; imports read them all, changes from notes go to the first
@@ -45706,6 +45709,8 @@ export const DEFAULT_SETTINGS: ILibrarySettings = {
 	sortState: {},
 	filterState: {},
 	searchFolded: [],
+	disabledSources: [],
+	searchSkipMedia: [],
 	shelfView: false,
 	extraAccounts: {},
 	accountSwap: null,
