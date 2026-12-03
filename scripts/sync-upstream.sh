@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Merge upstream (venvk/obsidian-library-plugin) main into a fresh branch off
+# origin/main, ready for a pull request. Never pushes anything upstream.
+#
+#   scripts/sync-upstream.sh          merge and stop for review
+#   scripts/sync-upstream.sh --push   also push the branch to origin
+#
+# The version fields (package.json, package-lock.json, manifest.json) belong
+# to this fork's release-please line: on conflict they keep this fork's side.
+set -euo pipefail
+
+UPSTREAM_URL="https://github.com/venvk/obsidian-library-plugin.git"
+PUSH="${1:-}"
+cd "$(git rev-parse --show-toplevel)"
+
+if [ -n "$(git status --porcelain)" ]; then
+	echo "The working tree has changes; commit or stash them first." >&2
+	exit 1
+fi
+
+git remote get-url upstream >/dev/null 2>&1 || git remote add upstream "$UPSTREAM_URL"
+# Upstream's tags would collide with this fork's own version tags.
+git config remote.upstream.tagOpt --no-tags
+git fetch --no-tags upstream main
+git fetch origin main
+
+if [ "$(git rev-list --count origin/main..upstream/main)" = "0" ]; then
+	echo "origin/main already contains upstream/main."
+	exit 0
+fi
+
+version="$(git show upstream/main:manifest.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')"
+branch="chore/sync-upstream-${version}"
+git checkout -B "$branch" origin/main
+
+if git merge --no-ff --no-edit -m "chore(upstream): merge upstream ${version}" upstream/main; then
+	echo "Merged cleanly."
+else
+	# Files this fork deleted stay deleted.
+	while IFS= read -r path; do
+		case "$path" in ''|'#'*) continue ;; esac
+		if git ls-files -u -- "$path" | grep -q .; then git rm -q -- "$path"; fi
+	done < .github/upstream-ignore
+	# Version fields: this fork's release line wins.
+	for path in manifest.json package.json package-lock.json; do
+		if git ls-files -u -- "$path" | grep -q .; then
+			echo "Conflict in $path: keeping this fork's side; re-check dependency changes by hand." >&2
+			git checkout --ours -- "$path" && git add -- "$path"
+		fi
+	done
+	if git ls-files -u | grep -q .; then
+		echo "Conflicts left to resolve by hand:" >&2
+		git diff --name-only --diff-filter=U >&2
+		echo "Resolve them, then: git commit --no-edit" >&2
+		exit 2
+	fi
+	git commit --no-edit
+fi
+
+npm ci --no-audit --no-fund
+npm run lint
+npm test
+npm run build
+
+if [ "$PUSH" = "--push" ]; then
+	git push -u origin "$branch"
+fi
+echo
+echo "Next: open a pull request from $branch titled 'chore(upstream): merge upstream ${version}'"
+echo "and merge it with 'Create a merge commit' (not squash)."

@@ -1,20 +1,24 @@
-name: Check pull request
+name: CI
 
-# Lint and build every pull request, so a broken change shows up before
-# merge rather than when the release tag is pushed.
+# Lint, test and build every pull request and every push to main.
+# The job id "check" is the status check the main branch ruleset requires.
 on:
     pull_request:
+    push:
+        branches: [main]
+    workflow_dispatch:
 
 permissions:
     contents: read
 
-# A new push to the pull request cancels the run it makes obsolete.
+# A new push cancels the run it makes obsolete.
 concurrency:
-    group: check-${{ github.event.pull_request.number }}
+    group: ci-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: true
 
 jobs:
     check:
+        name: check
         runs-on: ubuntu-latest
 
         steps:
@@ -24,12 +28,16 @@ jobs:
               uses: actions/setup-node@v7
               with:
                   node-version: "24.x"
+                  cache: npm
 
             - name: Install dependencies
               run: npm ci
 
             - name: Lint
-              run: npx eslint 'src/**/*.ts'
+              run: npm run lint
+
+            - name: Test
+              run: npm test
 
             - name: Build plugin
               run: npm run build

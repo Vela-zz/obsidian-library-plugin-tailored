@@ -1,0 +1,33 @@
+name: PR title
+
+# Pull requests are squash-merged, so the title becomes the commit on main
+# that release-please reads: it must follow Conventional Commits.
+# pull_request_target only reads the event; no code from the PR is checked out.
+on:
+    pull_request_target:
+        types: [opened, reopened, edited, synchronize]
+
+permissions:
+    pull-requests: read
+
+jobs:
+    conventional-title:
+        name: conventional-title
+        runs-on: ubuntu-latest
+        steps:
+            - uses: amannn/action-semantic-pull-request@v6
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              with:
+                  types: |
+                      feat
+                      fix
+                      perf
+                      refactor
+                      test
+                      docs
+                      build
+                      ci
+                      chore
+                      revert
+                  requireScope: false

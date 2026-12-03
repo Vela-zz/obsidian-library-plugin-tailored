@@ -16,7 +16,5 @@ data.json
 # macOS
 .DS_Store
 
-# Local tests and drafts
-tests/
-vitest.config.ts
+# Local drafts
 .scratch/
